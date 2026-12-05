@@ -2,154 +2,145 @@ using System.Collections.Generic;
 using Godot;
 
 /**
- * Trees, scattered deterministically over the terrain. Port of the placement
- * and collision halves of js/trees.js (rendering lives in TreeRender.cs).
+ * Tree placement and collision.
+ *
+ * The trees themselves are authored GLB models (assets/models/nature). This
+ * file only decides where a tree stands, which authored variant it uses, how
+ * big it grows, and whether a moving aircraft hits it. Rendering lives in
+ * TreeRender.cs, which builds one MultiMesh per authored variant.
+ *
+ * Every tree is generated deterministically from the integer cell it belongs
+ * to, so the renderer and the flight model always agree on the same woods.
  */
 public static class TreeGen
 {
-    /** Silhouette profiles: [height fraction, half-width fraction]. */
-    public static readonly (float y, float w)[] SPRUCE =
+    /**
+     * One authored tree variant. NativeHeight and NativeRadius are measured
+     * in the GLB's own space (after its import transforms), so an instance
+     * can be scaled to a chosen real-world height without changing the
+     * silhouette. ScaleMin/Max turn those small authored props into
+     * believable woodland trees; WidthMin/Max add crown variation.
+     */
+    public class Variant
     {
-        (0.18f, 0.34f), (0.31f, 0.27f), (0.28f, 0.32f),
-        (0.45f, 0.22f), (0.42f, 0.27f),
-        (0.61f, 0.16f), (0.58f, 0.21f),
-        (0.77f, 0.10f), (0.74f, 0.14f),
-        (0.91f, 0.04f), (1.00f, 0.00f),
-    };
-
-    public static readonly (float y, float w)[] PINE =
-    {
-        (0.34f, 0.24f), (0.48f, 0.18f), (0.46f, 0.22f),
-        (0.62f, 0.15f), (0.60f, 0.19f),
-        (0.76f, 0.11f), (0.74f, 0.14f),
-        (0.88f, 0.07f), (0.86f, 0.10f),
-        (1.00f, 0.00f),
-    };
-
-    public static readonly (float y, float w)[] OAK =
-    {
-        (0.30f, 0.10f), (0.34f, 0.21f), (0.43f, 0.30f), (0.55f, 0.35f),
-        (0.68f, 0.33f), (0.80f, 0.26f), (0.91f, 0.15f), (1.00f, 0.00f),
-    };
-
-    public static readonly (float y, float w)[] POPLAR =
-    {
-        (0.22f, 0.13f), (0.30f, 0.23f), (0.42f, 0.29f), (0.57f, 0.30f),
-        (0.71f, 0.26f), (0.83f, 0.19f), (0.92f, 0.11f), (1.00f, 0.00f),
-    };
-
-    public static readonly (float y, float w)[] BIRCH =
-    {
-        (0.36f, 0.06f), (0.43f, 0.14f), (0.52f, 0.20f), (0.63f, 0.21f),
-        (0.74f, 0.18f), (0.85f, 0.12f), (0.93f, 0.06f), (1.00f, 0.00f),
-    };
-
-    /** Conifer tiers as closed frustums: [bottom y, bottom r, top y, top r]. */
-    public static readonly (float y0, float r0, float y1, float r1)[] SPRUCE_TIERS =
-    {
-        (0.18f, 0.34f, 0.31f, 0.26f),
-        (0.28f, 0.32f, 0.45f, 0.21f),
-        (0.42f, 0.27f, 0.61f, 0.15f),
-        (0.58f, 0.21f, 0.77f, 0.10f),
-        (0.74f, 0.14f, 0.91f, 0.04f),
-        (0.91f, 0.04f, 1.00f, 0.00f),
-    };
-
-    public static readonly (float y0, float r0, float y1, float r1)[] PINE_TIERS =
-    {
-        (0.34f, 0.24f, 0.48f, 0.17f),
-        (0.46f, 0.22f, 0.62f, 0.14f),
-        (0.60f, 0.19f, 0.76f, 0.10f),
-        (0.74f, 0.14f, 0.88f, 0.06f),
-        (0.86f, 0.10f, 1.00f, 0.00f),
-    };
-
-    public class Species
-    {
-        public (float y, float w)[] Profile;
-        public (float y0, float r0, float y1, float r1)[] Tiers; // null for broadleaves
-        public float CanopyBase;
-        public float HeightMin, HeightMax;
+        public string GlbPath;
+        public string NodeName;
+        public float NativeHeight;
+        public float NativeRadius;
+        public float ScaleMin, ScaleMax;
         public float WidthMin, WidthMax;
-        public Color Tint;
-        public float Crown;
+        public float Weight;
     }
 
-    public static readonly Species[] KINDS =
+    private const string TreeSet = "res://assets/models/nature/low_poly_tree_set.glb";
+    private const string BigTree = "res://assets/models/nature/tree_low_poly_lowpoly.glb";
+
+    /** All authored trees. The order is the MultiMesh slot order. */
+    public static readonly Variant[] VARIANTS =
     {
-        new() { Profile = SPRUCE, Tiers = SPRUCE_TIERS, CanopyBase = 0.18f,
-                HeightMin = 0.85f, HeightMax = 1.30f, WidthMin = 0.80f, WidthMax = 1.00f,
-                Tint = Config.TREE_TINTS[0] },
-        new() { Profile = PINE, Tiers = PINE_TIERS, CanopyBase = 0.34f,
-                HeightMin = 0.95f, HeightMax = 1.40f, WidthMin = 0.62f, WidthMax = 0.80f,
-                Tint = Config.TREE_TINTS[1] },
-        new() { Profile = OAK, Tiers = null, CanopyBase = 0.30f,
-                HeightMin = 0.62f, HeightMax = 1.00f, WidthMin = 0.95f, WidthMax = 1.22f,
-                Tint = Config.TREE_TINTS[2] },
-        new() { Profile = POPLAR, Tiers = null, CanopyBase = 0.22f,
-                HeightMin = 0.90f, HeightMax = 1.28f, WidthMin = 0.55f, WidthMax = 0.72f,
-                Tint = Config.TREE_TINTS[3] },
-        new() { Profile = BIRCH, Tiers = null, CanopyBase = 0.36f,
-                HeightMin = 0.52f, HeightMax = 0.84f, WidthMin = 0.60f, WidthMax = 0.80f,
-                Tint = Config.TREE_TINTS[4] },
+        /* Low Poly Tree Set — fifteen small stylised trees. */
+        new() { GlbPath = TreeSet, NodeName = "Lowpoly_Tree_01", NativeHeight = 1.636f, NativeRadius = 0.574f,
+                ScaleMin = 5.0f, ScaleMax = 9.0f, WidthMin = 0.85f, WidthMax = 1.15f, Weight = 1.00f },
+        new() { GlbPath = TreeSet, NodeName = "Lowpoly_Tree_02", NativeHeight = 1.553f, NativeRadius = 0.703f,
+                ScaleMin = 4.8f, ScaleMax = 8.5f, WidthMin = 0.85f, WidthMax = 1.15f, Weight = 1.00f },
+        new() { GlbPath = TreeSet, NodeName = "Lowpoly_Tree_04", NativeHeight = 1.388f, NativeRadius = 0.491f,
+                ScaleMin = 5.5f, ScaleMax = 9.5f, WidthMin = 0.85f, WidthMax = 1.15f, Weight = 0.90f },
+        new() { GlbPath = TreeSet, NodeName = "Lowpoly_Tree_05", NativeHeight = 1.727f, NativeRadius = 0.802f,
+                ScaleMin = 4.6f, ScaleMax = 8.2f, WidthMin = 0.85f, WidthMax = 1.12f, Weight = 0.90f },
+        new() { GlbPath = TreeSet, NodeName = "Lowpoly_Tree_06", NativeHeight = 1.829f, NativeRadius = 0.742f,
+                ScaleMin = 4.6f, ScaleMax = 8.2f, WidthMin = 0.85f, WidthMax = 1.12f, Weight = 0.90f },
+        new() { GlbPath = TreeSet, NodeName = "Lowpoly_Tree_07", NativeHeight = 1.871f, NativeRadius = 0.519f,
+                ScaleMin = 6.5f, ScaleMax = 10.5f, WidthMin = 0.82f, WidthMax = 1.05f, Weight = 1.10f },
+        new() { GlbPath = TreeSet, NodeName = "Lowpoly_Tree_08", NativeHeight = 1.941f, NativeRadius = 0.516f,
+                ScaleMin = 6.5f, ScaleMax = 10.5f, WidthMin = 0.82f, WidthMax = 1.05f, Weight = 1.10f },
+        new() { GlbPath = TreeSet, NodeName = "Lowpoly_Tree_09", NativeHeight = 1.886f, NativeRadius = 0.517f,
+                ScaleMin = 6.5f, ScaleMax = 10.5f, WidthMin = 0.82f, WidthMax = 1.05f, Weight = 1.10f },
+        new() { GlbPath = TreeSet, NodeName = "Lowpoly_Tree_10", NativeHeight = 1.257f, NativeRadius = 0.255f,
+                ScaleMin = 5.0f, ScaleMax = 8.5f, WidthMin = 0.85f, WidthMax = 1.15f, Weight = 0.45f },
+        new() { GlbPath = TreeSet, NodeName = "Lowpoly_Tree_03", NativeHeight = 1.127f, NativeRadius = 0.254f,
+                ScaleMin = 5.0f, ScaleMax = 8.5f, WidthMin = 0.85f, WidthMax = 1.15f, Weight = 0.45f },
+        new() { GlbPath = TreeSet, NodeName = "Lowpoly_Tree_11", NativeHeight = 1.113f, NativeRadius = 0.159f,
+                ScaleMin = 4.5f, ScaleMax = 7.5f, WidthMin = 0.85f, WidthMax = 1.15f, Weight = 0.35f },
+        new() { GlbPath = TreeSet, NodeName = "Lowpoly_Tree_12", NativeHeight = 0.665f, NativeRadius = 0.388f,
+                ScaleMin = 6.0f, ScaleMax = 10.0f, WidthMin = 0.90f, WidthMax = 1.15f, Weight = 0.30f },
+        new() { GlbPath = TreeSet, NodeName = "Lowpoly_Tree_13", NativeHeight = 0.604f, NativeRadius = 0.274f,
+                ScaleMin = 6.0f, ScaleMax = 10.0f, WidthMin = 0.90f, WidthMax = 1.15f, Weight = 0.25f },
+        new() { GlbPath = TreeSet, NodeName = "Lowpoly_Tree_14", NativeHeight = 0.859f, NativeRadius = 0.419f,
+                ScaleMin = 6.0f, ScaleMax = 10.0f, WidthMin = 0.90f, WidthMax = 1.15f, Weight = 0.35f },
+        new() { GlbPath = TreeSet, NodeName = "Lowpoly_Tree_15", NativeHeight = 1.920f, NativeRadius = 0.736f,
+                ScaleMin = 5.0f, ScaleMax = 8.8f, WidthMin = 0.85f, WidthMax = 1.12f, Weight = 1.00f },
+
+        /* Tree low poly — two detailed, textured trees. */
+        new() { GlbPath = BigTree, NodeName = "Tree 1", NativeHeight = 8.994f, NativeRadius = 3.060f,
+                ScaleMin = 1.35f, ScaleMax = 2.45f, WidthMin = 0.90f, WidthMax = 1.10f, Weight = 1.00f },
+        new() { GlbPath = BigTree, NodeName = "Tree 2", NativeHeight = 8.480f, NativeRadius = 2.543f,
+                ScaleMin = 1.40f, ScaleMax = 2.55f, WidthMin = 0.90f, WidthMax = 1.10f, Weight = 0.90f },
     };
+
+    private static readonly double WeightTotal;
 
     static TreeGen()
     {
-        foreach (Species kind in KINDS)
-        {
-            float crown = 0;
-            foreach ((float _, float w) in kind.Profile) crown = Mathf.Max(crown, w);
-            kind.Crown = crown;
-        }
+        double total = 0;
+        foreach (Variant variant in VARIANTS) total += variant.Weight;
+        WeightTotal = total;
     }
 
     public class Tree
     {
         public float X, Z, Ground;
-        public int Kind;
-        public float Height, Width;
-        public float TrunkWidth;
+        public int Variant;
+        public float Height;
+        public float Width;
         public float Shade;
         public float Spin;
-        public float CanopyBase;
-        public Color Tint;
-        public float Radius; // cylinder used by the swept strike test
-    }
-
-    /** Species choice, weighted towards conifers and round-crowned broadleaves. */
-    private static int PickKind(double r)
-    {
-        if (r < 0.30) return 0;   // spruce
-        if (r < 0.56) return 2;   // oak
-        if (r < 0.78) return 1;   // pine
-        if (r < 0.90) return 3;   // poplar
-        return 4;                 // birch
+        public float Radius; // horizontal crown radius used by the swept strike test
     }
 
     private static readonly List<Tree> Empty = new();
+    private static readonly Dictionary<long, List<Tree>> Cells = new();
 
-    /**
-     * Every tree rooted in cell (gi, gj), in world coordinates.
-     * The single source of truth for tree placement: the renderer uses it to
-     * draw the woods and the flight model uses it to detect a strike.
-     */
-    public static List<Tree> CellTrees(int gi, int gj)
+    private static long CellKey(int gi, int gj) => ((long)gi << 32) ^ (uint)gj;
+
+    /** Weighted choice of an authored variant from a deterministic hash. */
+    private static int PickVariant(double roll)
     {
-        // Coarse woodland mask: copses, hedgerows and open fields.
-        double patch = WorldSim.Hash(Mathf.FloorToInt(gi / 6.0), Mathf.FloorToInt(gj / 6.0), 11);
-        bool woods = patch > 1 - Config.TREE_PATCH;
+        double target = roll * WeightTotal;
+        double running = 0;
+        for (int i = 0; i < VARIANTS.Length; i++)
+        {
+            running += VARIANTS[i].Weight;
+            if (target < running) return i;
+        }
+        return VARIANTS.Length - 1;
+    }
+
+    private static bool IsWoods(int gi, int gj)
+    {
+        // Coarse woodland blocks, with a finer hash to fray their edges into
+        // copses and hedgerows instead of hard squares.
+        int bi = Mathf.FloorToInt(gi / 7f);
+        int bj = Mathf.FloorToInt(gj / 7f);
+        if (WorldSim.Hash(bi, bj, 11) <= 1 - Config.TREE_PATCH) return false;
+        return WorldSim.Hash(Mathf.FloorToInt(gi / 2f), Mathf.FloorToInt(gj / 2f), 12) > 0.18;
+    }
+
+    private static List<Tree> GenerateCell(int gi, int gj)
+    {
+        bool woods = IsWoods(gi, gj);
         double density = woods ? Config.TREE_WOODS_DENSITY : Config.TREE_SCATTER_DENSITY;
         if (WorldSim.Hash(gi, gj, 1) > density) return Empty;
 
-        int count = woods ? 2 + Mathf.FloorToInt((float)WorldSim.Hash(gi, gj, 2) * 3) : 1;
-        var trees = new List<Tree>();
+        int count = woods
+            ? 2 + Mathf.FloorToInt((float)WorldSim.Hash(gi, gj, 2) * 4)   // 2–5 in a wood
+            : 1 + (WorldSim.Hash(gi, gj, 3) < 0.35 ? 1 : 0);              // lone tree, sometimes a pair
 
+        var trees = new List<Tree>(count);
         for (int n = 0; n < count; n++)
         {
-            int s = n * 7;
-            float x = (float)((gi + 0.12 + 0.76 * WorldSim.Hash(gi, gj, 20 + s)) * Config.CELL_SIZE);
-            float z = (float)((gj + 0.12 + 0.76 * WorldSim.Hash(gi, gj, 21 + s)) * Config.CELL_SIZE);
+            int s = n * 9;
+            float x = (gi + 0.08f + 0.84f * (float)WorldSim.Hash(gi, gj, 20 + s)) * Config.CELL_SIZE;
+            float z = (gj + 0.08f + 0.84f * (float)WorldSim.Hash(gi, gj, 21 + s)) * Config.CELL_SIZE;
 
             float ground = WorldSim.TerrainHeight(x, z);
             if (ground < Config.TREE_MIN_GROUND || ground > Config.TREE_MAX_GROUND) continue;
@@ -160,27 +151,42 @@ public static class TreeGen
             // Cities have their own planters and parks; keep the woods out.
             if (CityGen.NearCity(x, z, Config.CITY_TREE_CLEARANCE)) continue;
 
-            int kind = PickKind(WorldSim.Hash(gi, gj, 22 + s));
-            Species spec = KINDS[kind];
+            int variantIndex = PickVariant(WorldSim.Hash(gi, gj, 22 + s));
+            Variant variant = VARIANTS[variantIndex];
 
-            float scale = Config.TREE_MIN_HEIGHT +
-                (float)WorldSim.Hash(gi, gj, 23 + s) * (Config.TREE_MAX_HEIGHT - Config.TREE_MIN_HEIGHT);
-            float height = scale * (spec.HeightMin + (float)WorldSim.Hash(gi, gj, 27 + s) * (spec.HeightMax - spec.HeightMin));
-            float width = spec.WidthMin + (float)WorldSim.Hash(gi, gj, 24 + s) * (spec.WidthMax - spec.WidthMin);
+            float scale = Mathf.Lerp(variant.ScaleMin, variant.ScaleMax, (float)WorldSim.Hash(gi, gj, 23 + s));
+            float width = Mathf.Lerp(variant.WidthMin, variant.WidthMax, (float)WorldSim.Hash(gi, gj, 24 + s));
+            float height = variant.NativeHeight * scale;
 
             trees.Add(new Tree
             {
-                X = x, Z = z, Ground = ground, Kind = kind,
-                Height = height, Width = width,
-                TrunkWidth = 0.010f + 0.010f * (float)WorldSim.Hash(gi, gj, 25 + s),
-                Shade = 0.82f + 0.36f * (float)WorldSim.Hash(gi, gj, 26 + s),
+                X = x, Z = z, Ground = ground,
+                Variant = variantIndex,
+                Height = height,
+                Width = width,
+                Shade = 0.84f + 0.28f * (float)WorldSim.Hash(gi, gj, 26 + s),
                 Spin = (float)WorldSim.Hash(gi, gj, 28 + s) * Mathf.Pi * 2f,
-                CanopyBase = spec.CanopyBase,
-                Tint = spec.Tint,
-                Radius = spec.Crown * height * width,
+                Radius = variant.NativeRadius * scale * width,
             });
         }
 
+        return trees;
+    }
+
+    /**
+     * Every tree rooted in cell (gi, gj), in world coordinates.
+     * The single source of truth for tree placement: the renderer uses it to
+     * draw the woods and the flight model uses it to detect a strike. Results
+     * are cached because the renderer and collision test ask for the same
+     * cells every frame.
+     */
+    public static List<Tree> CellTrees(int gi, int gj)
+    {
+        long key = CellKey(gi, gj);
+        if (Cells.TryGetValue(key, out List<Tree> cached)) return cached;
+
+        List<Tree> trees = GenerateCell(gi, gj);
+        Cells[key] = trees;
         return trees;
     }
 
@@ -192,7 +198,7 @@ public static class TreeGen
     public static Tree TreeStrike(Vector3 from, Vector3 to)
     {
         // Trees overlap cell borders, so widen the cell range by the largest
-        // crown.
+        // possible crown.
         float pad = Config.TREE_MAX_HEIGHT + Config.TREE_COLLISION_MARGIN;
         int gi0 = Mathf.FloorToInt((Mathf.Min(from.X, to.X) - pad) / Config.CELL_SIZE);
         int gi1 = Mathf.FloorToInt((Mathf.Max(from.X, to.X) + pad) / Config.CELL_SIZE);

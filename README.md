@@ -49,9 +49,9 @@ shallow angle. The surface decides how much the airframe will forgive:
 
 | Surface | Max impact | Max speed | Max bank | Max drift |
 | --- | --- | --- | --- | --- |
-| Runway | 4.5 m/s | 324 km/h | 11° | 20° |
-| Grass | 3.0 m/s | 252 km/h | 10° | 20° |
-| Rough / rock | 1.8 m/s | 162 km/h | 7° | 17° |
+| Runway | 4.5 m/s | 175 kt | 11° | 20° |
+| Grass | 3.0 m/s | 136 kt | 10° | 20° |
+| Rough / rock | 1.8 m/s | 88 kt | 7° | 17° |
 
 A landing is accepted when the gear is down, the aircraft is on a dry surface,
 and it is inside the limits for that surface. Grass and open fields are
@@ -66,21 +66,23 @@ arrival even when the altimeter is steady, and landing uphill uses a little
 more of the available travel than landing on the flat.
 
 Once down you can brake with `X`, steer with the rudder, and take off again by
-holding `S` above ~360 km/h. The aircraft keeps its momentum on touchdown; the
+holding `S` above ~194 kt. The aircraft keeps its momentum on touchdown; the
 tyres pull it straight instead of snapping it onto the runway heading. Surface
 handling matters: grass rolls harder and has less grip, and rough ground stops
 you quickly. Taxiing off the pavement at taxi pace is harmless — the HUD shows
-`SURFACE GRASS` — while leaving it above about 108 km/h is a runway excursion.
-Entering rough ground above ~43 km/h breaks the gear, and very steep ground
+`SURFACE GRASS` — while leaving it above about 58 kt is a runway excursion.
+Entering rough ground above ~23 kt breaks the gear, and very steep ground
 will dig in. The nosewheel steers like a bicycle: it needs forward speed to
 turn, is tight at taxi pace, and is limited by tyre grip at speed, so a hard
 turn will slide a little.
 
-Woods are solid. Spruce, pine, oak, poplar and birch stand at different sizes.
-Near trees are low-poly volumes — a trunk prism under a canopy of lit, faceted
-polygonal tiers — and collapse to a silhouette at distance. Flying into one
-ends the flight (`HIT TREE`); the strike test sweeps the whole frame's movement
-so a fast aircraft cannot slip between frames.
+Woods are solid. The trees are authored low-poly GLBs: fifteen stylised variants
+from `assets/models/nature/low_poly_tree_set.glb` and two larger textured trees
+from `assets/models/nature/tree_low_poly_lowpoly.glb`. Each variant is baked
+into one mesh and drawn through its own `MultiMesh`, with per-instance scale,
+spin, shade and crown width. Flying into one ends the flight (`HIT TREE`); the
+strike test sweeps the whole frame's movement so a fast aircraft cannot slip
+between frames.
 
 ## Airfields and cities
 
@@ -132,7 +134,8 @@ flight/
 └── godot/                  the Godot 4 (.NET / C#) project
     ├── project.godot       engine config, main scene, GLB import defaults
     ├── assets/models/      authored 3D models (.glb), one folder per category
-    │   └── aircraft/       f4_phantom_low_poly.glb, loaded at runtime
+    │   ├── aircraft/       f4_phantom_low_poly.glb, loaded at runtime
+    │   └── nature/         low_poly_tree_set.glb, tree_low_poly_lowpoly.glb
     ├── scenes/
     │   ├── Main.tscn       one-node scene; everything else is built in code
     │   └── models/         wrapper scenes for imported models
@@ -147,7 +150,7 @@ flight/
         │   ├── Aero.cs     lift curve, drag polar, aerodynamic forces
         │   ├── Propulsion.cs  turbojet thrust, afterburner, density lapse
         │   ├── WorldSim.cs heightfield, airfield plateaus, sea, surface types
-        │   ├── TreeGen.cs  procedural woods and tree strikes
+        │   ├── TreeGen.cs  authored tree variants, placement and tree strikes
         │   ├── CityGen.cs  street grids, buildings and building strikes
         │   ├── Aircraft.cs flight model, gear, landing, crash reasons
         │   └── InputRig.cs keyboard → normalised control axes
@@ -156,7 +159,7 @@ flight/
             ├── TerrainMesh.cs   dynamic grid mesh and water cells
             ├── SceneryGen.cs    runways, aprons, hangars, towers
             ├── CityRender.cs    street meshes and building MultiMeshes
-            ├── TreeRender.cs    one MultiMesh per species
+            ├── TreeRender.cs    one MultiMesh per authored tree variant
             ├── CloudRender.cs   cached low-poly cloud clusters
             ├── AircraftModel.cs instances the aircraft GLB
             └── Hud.cs           head-up display
@@ -206,7 +209,7 @@ The throttle commands engine thrust, not shaft power. The two J79 turbojets
 spool towards the lever with separate opening and closing lags, and the last
 quarter of travel lights the afterburner: combined thrust rises from 105.6 kN
 dry to 159.2 kN. Thrust falls with air density but recovers a little ram
-pressure with Mach, which puts the sea-level top speed near 1,380 km/h and the
+pressure with Mach, which puts the sea-level top speed near 745 kt and the
 12 km top speed near the real Mach 2.2. On the ground the same body is used
 again: thrust, gravity down the local slope, parasite drag,
 surface-dependent rolling resistance, brakes and lateral tyre grip act as

@@ -184,7 +184,7 @@ public partial class Main : Node3D
         // second of simulated flight.
         if (_simDebug && SimDebugTick())
             GD.Print($"t={_aircraft.Elapsed:F0}s state={_aircraft.state} " +
-                     $"speed={_aircraft.Speed * 3.6f:F0}km/h altAGL={_aircraft.AltitudeAgl:F0}m " +
+                     $"speed={_aircraft.Speed * Config.KNOTS_PER_MPS:F0}kt altAGL={_aircraft.AltitudeAgl:F0}m " +
                      $"vs={_aircraft.VerticalSpeed:F1} aoa={_aircraft.AngleOfAttack * 180 / Mathf.Pi:F1}° " +
                      $"g={_aircraft.GLoad:F2} thr={_aircraft.Throttle:F2} reason={_aircraft.CrashReason}");
     }

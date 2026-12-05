@@ -6,6 +6,9 @@ using Godot;
  */
 public static class Config
 {
+    /* ---- units --------------------------------------------------------- */
+    public const float KNOTS_PER_MPS = 1.94384449f; // 1 m/s = 1.94384449 kt
+
     /* ---- view ---------------------------------------------------------- */
     public const float FOV_DEG = 62.0f;
 
@@ -104,7 +107,7 @@ public static class Config
     public const float GEAR_RATE = 1.0f;    // full travel in one second
     public const float GEAR_DRAG = 0.012f;
     public const float GEAR_HEIGHT = 1.6f;
-    public const float ROTATE_SPEED = 100f; // m/s, ~360 km/h
+    public const float ROTATE_SPEED = 100f; // m/s, ~194 kt
     public const float WHEELBASE = 8f;
     public const float MAX_STEER = 0.50f;
     public const float STEER_RATE = 2.2f;
@@ -202,15 +205,17 @@ public static class Config
     public static readonly Color WATER_LAGOON = new(62f / 255f, 150f / 255f, 148f / 255f);
 
     /* trees */
-    public static readonly Color TRUNK = new(92f / 255f, 76f / 255f, 58f / 255f);
-    public static readonly Color[] TREE_TINTS =
-    {
-        new(48f / 255f, 88f / 255f, 56f / 255f),    // spruce
-        new(58f / 255f, 98f / 255f, 58f / 255f),    // pine
-        new(88f / 255f, 116f / 255f, 62f / 255f),   // oak
-        new(78f / 255f, 122f / 255f, 64f / 255f),   // poplar
-        new(144f / 255f, 158f / 255f, 98f / 255f),  // birch
-    };
+    public const int TREE_RANGE = 24;
+    public const float TREE_MAX_DISTANCE = 2400f;
+    public const float TREE_PATCH = 0.52f;
+    public const float TREE_WOODS_DENSITY = 0.55f;
+    public const float TREE_SCATTER_DENSITY = 0.08f;
+    public const float TREE_MIN_GROUND = 5f;
+    public const float TREE_MAX_GROUND = 290f;
+    public const float TREE_MAX_HEIGHT = 24f; // tallest scaled variant, used for collision broad-phase padding
+    public const float TREE_RUNWAY_CLEARANCE = 80f;
+    public const float TREE_APPROACH_CLEARANCE = 500f;
+    public const float TREE_COLLISION_MARGIN = 2.5f;
 
     /* clouds */
     public static readonly Color CLOUD_LIT = new(255f / 255f, 253f / 255f, 248f / 255f);
@@ -252,21 +257,4 @@ public static class Config
     public const float CLOUD_BASE_MIN = 850f;
     public const float CLOUD_BASE_MAX = 1900f;
     public const float CLOUD_MAX_DISTANCE = 11000f;
-
-    /* ---- trees -------------------------------------------------------------- */
-    public const int TREE_RANGE = 24;
-    public const float TREE_MAX_DISTANCE = 2400f;
-    public const float TREE_FADE = 300f;
-    public const float TREE_NEAR = 10f;
-    public const float TREE_DETAIL_DISTANCE = 320f;
-    public const float TREE_PATCH = 0.52f;
-    public const float TREE_WOODS_DENSITY = 0.55f;
-    public const float TREE_SCATTER_DENSITY = 0.08f;
-    public const float TREE_MIN_GROUND = 5f;
-    public const float TREE_MAX_GROUND = 290f;
-    public const float TREE_MIN_HEIGHT = 7f;
-    public const float TREE_MAX_HEIGHT = 30f;
-    public const float TREE_RUNWAY_CLEARANCE = 80f;
-    public const float TREE_APPROACH_CLEARANCE = 500f;
-    public const float TREE_COLLISION_MARGIN = 2.5f;
 }

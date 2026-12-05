@@ -42,7 +42,7 @@ godot/
     │   ├── Aero.cs          lift curve, drag polar, side force (js/aero.js)
     │   ├── Propulsion.cs    turbojet thrust, afterburner, density lapse
     │   ├── WorldSim.cs      heightfield, airfield grid, surfaces (js/world.js)
-    │   ├── TreeGen.cs       tree placement + swept strike test (js/trees.js)
+    │   ├── TreeGen.cs       authored tree variants, placement + swept strike test
     │   ├── CityGen.cs       city generation + building strikes (js/city.js)
     │   ├── Aircraft.cs      the flight model state machine (js/aircraft.js)
     │   └── InputRig.cs      keyboard → control axes (js/input.js)
@@ -51,7 +51,7 @@ godot/
         ├── TerrainMesh.cs   dynamic grid mesh, water cells (js/terrain.js)
         ├── SceneryGen.cs    runways, aprons, hangars, towers (js/scenery.js)
         ├── CityRender.cs    street meshes + building MultiMesh (js/city.js)
-        ├── TreeRender.cs    one MultiMesh per species (js/trees.js)
+        ├── TreeRender.cs    one MultiMesh per authored tree variant
         ├── CloudRender.cs   cached low-poly cloud clusters (js/clouds.js)
         ├── AircraftModel.cs instances and scales the F-4 GLB, drives the gear animation
         └── Hud.cs           head-up display (js/hud.js)
@@ -72,8 +72,8 @@ convention and export checklist.
     snapped to world coordinates, flat-shaded with per-face normals; every
     colour is plain albedo from the palette in `Config.cs`
   - water cells render from the rippling sea surface, not the seabed;
-  - trees and buildings are `MultiMesh` instances (per-species tree meshes,
-    unit-box buildings with per-instance tint);
+  - trees and buildings are `MultiMesh` instances (one baked mesh per authored
+    tree GLB variant, unit-box buildings with per-instance tint);
   - runways, aprons and city streets are cached vertex-coloured meshes;
   - lighting is one warm directional sun with soft shadows out to 2.6 km
     plus a cool blue ambient fill; distance haze starts far out and is

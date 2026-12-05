@@ -83,15 +83,15 @@ public partial class Hud : Control
         Aircraft a = _aircraft;
 
         // Speed, top left.
-        string kmh = Mathf.RoundToInt(a.Speed * 3.6f).ToString();
+        string knots = Mathf.RoundToInt(a.Speed * Config.KNOTS_PER_MPS).ToString();
         Label("SPEED", 22, 20, LABEL, Tint(0.55f));
-        Label(kmh, 20, 34, VALUE, new Color(0.92f, 0.97f, 1f));
+        Label(knots, 20, 34, VALUE, new Color(0.92f, 0.97f, 1f));
 
-        float kmhWidth = _font.GetStringSize(kmh, HorizontalAlignment.Left, -1, VALUE).X;
-        Label("KM/H", 20 + kmhWidth + 7, 50, LABEL, Tint(0.6f));
+        float knotsWidth = _font.GetStringSize(knots, HorizontalAlignment.Left, -1, VALUE).X;
+        Label("KTS", 20 + knotsWidth + 7, 50, LABEL, Tint(0.6f));
         float acc = a.LongitudinalAcceleration;
         Label(
-            $"{Mathf.RoundToInt(a.Speed)} M/S   {(acc >= 0 ? "+" : "")}{acc:F1} M/S²",
+            $"ACC {(acc >= 0 ? "+" : "")}{acc:F1} M/S²",
             20, 72, LABEL, Tint(0.6f));
 
         // Aerodynamics: angle of attack and wing loading.
@@ -166,7 +166,7 @@ public partial class Hud : Control
                     : new Color(0.37f, 0.94f, 0.54f, alpha);
                 LabelCentre(title, cx, cy - 64, BOLD, banner);
             }
-            LabelCentre($"X to brake      S to rotate above {Mathf.RoundToInt(Config.ROTATE_SPEED * 3.6f)} km/h",
+            LabelCentre($"X to brake      S to rotate above {Mathf.RoundToInt(Config.ROTATE_SPEED * Config.KNOTS_PER_MPS)} kt",
                 cx, cy + 68, SMALL, Tint(0.5f));
         }
 
@@ -193,7 +193,7 @@ public partial class Hud : Control
             {
                 string sink = impact.Sink > 0.05f ? $"  ·  {impact.Sink:F1} m/s" : "";
                 LabelCentre(
-                    $"impact {Mathf.RoundToInt(impact.Speed * 3.6f)} km/h{sink}",
+                    $"impact {Mathf.RoundToInt(impact.Speed * Config.KNOTS_PER_MPS)} kt{sink}",
                     cx, H / 2 + 50, SMALL, new Color(0.86f, 0.94f, 1f, 0.45f));
                 if (impact.Surface != WorldSim.SurfaceKind.Runway)
                     LabelCentre("on " + impact.Surface.ToString().ToUpperInvariant(),

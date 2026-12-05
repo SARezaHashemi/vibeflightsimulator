@@ -76,44 +76,20 @@ assets/models/nature/trees/birch.glb
 
 ## The aircraft asset
 
-The flyable aircraft is an F-4 Phantom II. `AircraftModel` loads one of the
-committed skin GLBs at runtime:
+The flyable aircraft is a lightweight low-poly F-4 Phantom II:
+`aircraft/f4_phantom_low_poly.glb`. `AircraftModel` instances it at runtime.
+The model is authored nose-down −Z in the sim's body space (+X right, +Y up),
+with its origin on the wheel contact plane. It is 7.12 m long, so the loader
+scales it 2.7× to the real F-4's 19.2 m and mirrors X to correct the inward
+normals produced by the GLB's mirrored node chain.
 
-```
-aircraft/f4_phantom_usaf_sea.glb    USAF South-East Asia camouflage
-aircraft/f4_phantom_usaf_grey.glb   modern two-tone USAF grey
-aircraft/f4_phantom_iran.glb        Iran Air Force sand/brown/olive
-aircraft/f4_phantom_usn.glb         US Navy gull grey over white
-```
-
-All four files share the same node hierarchy, so the gear contract works no
-matter which skin is loaded:
-
-```
-Aircraft
-├── Airframe
-└── Gear
-    ├── NoseGear  -> NoseGearWheel, NoseGearStrut
-    ├── LeftGear  -> LeftGearWheel, LeftGearStrut
-    └── RightGear -> RightGearWheel, RightGearStrut
-```
-
-Gear retraction is not an animation clip: `AircraftModel` poses the imported
-wheel and strut nodes, so those node names are part of the asset contract.
-Godot's glTF importer leaves *vertex colour as albedo* off, so the loader also
-turns that flag on; the GLBs store the colours as `COLOR_0`.
-
-The geometry source is `scripts/render/AircraftAsset.cs`; the palettes are
-`scripts/render/AircraftSkin.cs`. Regenerate every committed skin after
-changing either:
-
-```sh
-dotnet build
-godot-mono-rc --headless tools/ExportAircraft.tscn
-godot-mono-rc --headless --import
-```
-
-Commit the `f4_phantom_*.glb` files and their generated `.import` files.
+The landing gear is animated, not baked: the GLB carries `landing_out` and
+`landing_in` clips, and `AircraftModel` plays the matching clip when the
+simulated gear is lowered or raised. It also carries the control-surface clips
+(`ailerons_*`, `flaps_*`, `spoilers_*`, `stabilizer_*`, `elecators_*`) for
+future use. There are no skin variants; the airframe is one paint scheme.
+The file is licensed CC-BY-4.0 by Artbor (Sketchfab); attribution belongs in
+the GLB's `asset.extras` and the project docs.
 
 ## Scale, axes and materials
 
@@ -121,8 +97,9 @@ Models are authored for a **1 m grid**, standing on the XZ plane with their
 origin at the base (or at the centre of mass for aircraft), facing −Z. The
 aircraft model's body space (+X right, +Y up, −Z nose) is the reference.
 
-The game renders flat-shaded, vertex-coloured low-poly geometry. New assets fit
-best when they:
+The world's terrain, water, trees, city and clouds are flat-shaded,
+vertex-coloured geometry generated at runtime; imported models are lit,
+textured PBR. New assets fit best when they:
 
 - use simple PBR materials, metallic = 0 and high roughness for painted
   surfaces;
@@ -146,9 +123,8 @@ the source of truth for whether a model works.
 
 ## Code-generated geometry
 
-The aircraft is baked from `AircraftAsset.cs` into the committed skin GLBs and
-loaded through `AircraftModel.cs`. Terrain, water, runways, streets, trees and
-clouds are still generated at runtime by `scripts/render/`; they are not
-imported assets and are not affected by this pipeline. Anything authored outside the
-project — a detailed tree, a hangar, a replacement aircraft — is a GLB under
-`assets/models/`.
+The aircraft is loaded from the committed GLB through `AircraftModel.cs`.
+Terrain, water, runways, streets, trees and clouds are generated at runtime by
+`scripts/render/`; they are not imported assets and are not affected by this
+pipeline. Anything authored outside the project — a detailed tree, a hangar, a
+different aircraft — is a GLB under `assets/models/`.

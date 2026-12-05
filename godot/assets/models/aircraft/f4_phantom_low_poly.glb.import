@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://8ruxg1e36g86"
-path="res://.godot/imported/f4_phantom_usaf_grey.glb-229057a669c8612fac8733c56bc41edc.scn"
+uid="uid://ccsl1dcf4r7kf"
+path="res://.godot/imported/f4_phantom_low_poly.glb-05d311455b86647ed12a8559fac40d53.scn"
 
 [deps]
 
-source_file="res://assets/models/aircraft/f4_phantom_usaf_grey.glb"
-dest_files=["res://.godot/imported/f4_phantom_usaf_grey.glb-229057a669c8612fac8733c56bc41edc.scn"]
+source_file="res://assets/models/aircraft/f4_phantom_low_poly.glb"
+dest_files=["res://.godot/imported/f4_phantom_low_poly.glb-05d311455b86647ed12a8559fac40d53.scn"]
 
 [params]
 

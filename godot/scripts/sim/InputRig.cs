@@ -20,7 +20,7 @@ public class InputRig
         Capture(Key.A); Capture(Key.Left); Capture(Key.D); Capture(Key.Right);
         Capture(Key.Q); Capture(Key.E);
         Capture(Key.X); Capture(Key.Shift);
-        Capture(Key.G); Capture(Key.R); Capture(Key.C); Capture(Key.V);
+        Capture(Key.G); Capture(Key.R); Capture(Key.C);
     }
 
     private void Capture(Key key)
@@ -55,5 +55,4 @@ public class InputRig
     public bool ResetRequested => JustPressed(Key.R);
     public bool GearRequested => JustPressed(Key.G);
     public bool ViewRequested => JustPressed(Key.C);
-    public bool SkinRequested => JustPressed(Key.V);
 }

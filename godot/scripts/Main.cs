@@ -176,7 +176,6 @@ public partial class Main : Node3D
         if (_input.ResetRequested) _aircraft.Reset();
         if (_input.GearRequested) _aircraft.ToggleGear();
         if (_input.ViewRequested) _cockpit = !_cockpit;
-        if (_input.SkinRequested) _model.CycleSkin();
 
         // No-op once crashed.
         _aircraft.Update(dt, _input.Axes);
@@ -214,10 +213,8 @@ public partial class Main : Node3D
         _clouds.Update(eye);
 
         _model.BodyNode.GlobalTransform = new Transform3D(new Basis(_aircraft.Orientation), _aircraft.Position);
-        _model.UpdateGear(_aircraft.GearPosition);
-        _model.HideGearWhenUp(_aircraft.GearPosition);
+        _model.SetGear(_aircraft.GearDown);
 
-        _hud.SkinName = _model.Skin.DisplayName;
         _hud.QueueRedraw();
     }
 

@@ -42,10 +42,12 @@ public static class Aero
     }
 
     /**
-     * Drag coefficient from the polar: parasitic + induced + separated flow.
-     * Induced drag grows with the square of lift, so pulling g costs speed.
+     * Drag coefficient from the polar: parasitic + induced + separated flow,
+     * plus a transonic wave-drag bump. Induced drag grows with the square of
+     * lift, so pulling g costs speed; the wave bump is what caps the low-level
+     * top speed while leaving the thin air upstairs for Mach 2.
      */
-    public static float DragCoefficient(float cl, float alpha)
+    public static float DragCoefficient(float cl, float alpha, float speed)
     {
         float induced = INDUCED_FACTOR * cl * cl;
 
@@ -57,7 +59,20 @@ public static class Aero
             separated = Config.CD_STALL * Mathf.Sin(t * HALF_PI) * Mathf.Sin(t * HALF_PI);
         }
 
-        return Config.CD0 + induced + separated;
+        // Wave drag rises through the transonic region and settles to a small
+        // supersonic residue; the residue lets altitude, not thrust, decide
+        // the top speed.
+        float wave = 0;
+        float mach = speed / Config.SPEED_OF_SOUND;
+        if (mach > Config.MACH_CRIT)
+        {
+            float rise = QMath.Clamp(
+                (mach - Config.MACH_CRIT) / (Config.MACH_PEAK - Config.MACH_CRIT), 0f, 1f);
+            float fall = QMath.Clamp((mach - Config.MACH_PEAK) / 1.4f, 0f, 1f);
+            wave = Config.CD_WAVE * rise * rise * (1f - 0.90f * fall);
+        }
+
+        return Config.CD0 + induced + separated + wave;
     }
 
     public struct Flow
@@ -114,7 +129,7 @@ public static class Aero
         float speed = flow.Speed, qbar = flow.Qbar, alpha = flow.Alpha;
 
         float cl = LiftCoefficient(alpha);
-        float cd = DragCoefficient(cl, alpha) + Config.GEAR_DRAG * gear;
+        float cd = DragCoefficient(cl, alpha, speed) + Config.GEAR_DRAG * gear;
         float qS = qbar * Config.WING_AREA;
 
         float liftForce = 0;

@@ -27,13 +27,12 @@ godot-mono-rc --headless -- --sim-debug --quit-after 600
 godot/
 ├── project.godot            engine config, main scene, GLB import defaults
 ├── assets/models/           authored 3D models (.glb), textures embedded
-│   └── aircraft/            f4_phantom_*.glb skin variants, loaded at runtime
+│   └── aircraft/            f4_phantom_low_poly.glb
 ├── scenes/
 │   ├── Main.tscn            one-node scene; everything else is built in code
 │   └── models/              wrapper scenes for imported models
 ├── tools/
-│   ├── check_glb.py         dependency-free GLB validator
-│   └── ExportAircraft.tscn  developer tool that bakes the aircraft skin GLBs
+│   └── check_glb.py         dependency-free GLB validator
 └── scripts/
     ├── Main.cs              bootstrap, frame loop, cameras
     ├── sim/                 the simulation — a 1:1 port of js/
@@ -41,14 +40,12 @@ godot/
     │   ├── QMath.cs         vector / quaternion helpers (js/math.js)
     │   ├── Body.cs          point-mass physics, velocity Verlet (js/physics.js)
     │   ├── Aero.cs          lift curve, drag polar, side force (js/aero.js)
-    │   ├── Propulsion.cs    engine power → propeller thrust (js/propulsion.js)
+    │   ├── Propulsion.cs    turbojet thrust, afterburner, density lapse
     │   ├── WorldSim.cs      heightfield, airfield grid, surfaces (js/world.js)
     │   ├── TreeGen.cs       tree placement + swept strike test (js/trees.js)
     │   ├── CityGen.cs       city generation + building strikes (js/city.js)
     │   ├── Aircraft.cs      the flight model state machine (js/aircraft.js)
     │   └── InputRig.cs      keyboard → control axes (js/input.js)
-    ├── tools/               asset build tools (not used at runtime)
-    │   └── ExportAircraft.cs  bakes every skin of AircraftAsset into a GLB
     └── render/              Godot-side presentation
         ├── MeshBuilder.cs   flat-shaded, vertex-coloured mesh helper
         ├── TerrainMesh.cs   dynamic grid mesh, water cells (js/terrain.js)
@@ -56,9 +53,7 @@ godot/
         ├── CityRender.cs    street meshes + building MultiMesh (js/city.js)
         ├── TreeRender.cs    one MultiMesh per species (js/trees.js)
         ├── CloudRender.cs   cached low-poly cloud clusters (js/clouds.js)
-        ├── AircraftSkin.cs  paint palettes for the F-4 skin variants
-        ├── AircraftAsset.cs the F-4 airframe/gear geometry source
-        ├── AircraftModel.cs instances the selected skin and poses the gear
+        ├── AircraftModel.cs instances and scales the F-4 GLB, drives the gear animation
         └── Hud.cs           head-up display (js/hud.js)
 ```
 
@@ -94,4 +89,4 @@ convention and export checklist.
 
 Same as the original: `W/S` or arrows pitch, `A/D` roll, `Q/E` rudder and
 nosewheel steering, `Shift`/`X` throttle up/down (brake on the ground),
-`G` gear, `C` camera view, `V` next paint scheme, `R` restart.
+`G` gear, `C` camera view, `R` restart.

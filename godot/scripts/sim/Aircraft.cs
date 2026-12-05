@@ -466,7 +466,7 @@ public class Aircraft
 
         // Rotate to a shallow climb, then hand control back to the flyer.
         Quaternion yaw = QMath.QAxis(0, 1, 0, -GroundHeading);
-        Orientation = QMath.QNorm(QMath.QMul(yaw, QMath.QAxis(1, 0, 0, 0.10f)));
+        Orientation = QMath.QNorm(QMath.QMul(yaw, QMath.QAxis(1, 0, 0, 0.17f)));
         RefreshBasis();
         Position = new Vector3(Position.X, Position.Y + 1.2f, Position.Z);
 
@@ -517,10 +517,8 @@ public class Aircraft
     }
 
     /**
-     * Thrust force from the spooled engine, in newtons.
-     * The propeller sees the component of velocity along the nose, not the
-     * total speed, so a vertical dive does not unload it the way forward
-     * flight does.
+     * Thrust force from the spooled engines, in newtons. Ram compression
+     * depends on the component of velocity down the nose, not total speed.
      */
     private float ThrustForce(float altitude)
     {
@@ -586,13 +584,13 @@ public class Aircraft
         {
             [WorldSim.SurfaceKind.Runway] = new GroundHandling
             {
-                Rolling = 0.30f, Brake = 4.8f, Grip = 8.0f, Slip = 6.0f, Steer = 1.0f,
+                Rolling = 0.30f, Brake = 3.20f, Grip = 8.0f, Slip = 6.0f, Steer = 1.0f,
                 MaxDescent = 4.5f, MaxSpeed = 90f, MaxBank = 0.20f, MaxAlign = 0.35f,
                 MaxSlope = 0.05f, TaxiLimit = float.PositiveInfinity,
             },
             [WorldSim.SurfaceKind.Grass] = new GroundHandling
             {
-                Rolling = 1.20f, Brake = 3.8f, Grip = 5.5f, Slip = 4.0f, Steer = 0.82f,
+                Rolling = 1.20f, Brake = 2.80f, Grip = 5.5f, Slip = 4.0f, Steer = 0.82f,
                 MaxDescent = 3.0f, MaxSpeed = 70f, MaxBank = 0.17f, MaxAlign = 0.35f,
                 MaxSlope = 0.12f, TaxiLimit = 30f,
             },

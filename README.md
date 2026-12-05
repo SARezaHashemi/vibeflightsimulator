@@ -33,7 +33,6 @@ godot-mono-rc --headless -- --sim-debug --quit-after 600
 | `Shift` / `X` | throttle up / down — `X` is the brake on the ground |
 | `G` | raise or lower the landing gear |
 | `C` | chase / cockpit view |
-| `V` | cycle paint scheme (USAF SEA, USAF Grey, Iran Air Force, US Navy) |
 | `R` | restart after a crash |
 
 ## Flying and landing
@@ -67,7 +66,7 @@ arrival even when the altimeter is steady, and landing uphill uses a little
 more of the available travel than landing on the flat.
 
 Once down you can brake with `X`, steer with the rudder, and take off again by
-holding `S` above ~198 km/h. The aircraft keeps its momentum on touchdown; the
+holding `S` above ~360 km/h. The aircraft keeps its momentum on touchdown; the
 tyres pull it straight instead of snapping it onto the runway heading. Surface
 handling matters: grass rolls harder and has less grip, and rough ground stops
 you quickly. Taxiing off the pavement at taxi pace is harmless — the HUD shows
@@ -115,15 +114,14 @@ each model is self-contained and Godot 4 imports it directly as a reusable
 scene. The importer defaults in `project.godot` embed images and import
 animations; no conversion step or external tool is involved.
 
-The aircraft is a low-poly F-4 Phantom II on the GLB pipeline: `AircraftModel`
-instances one of the committed skin files in `assets/models/aircraft/` and
-poses its imported gear nodes. Four paint schemes are baked from the same
-geometry — `f4_phantom_usaf_sea.glb`, `f4_phantom_usaf_grey.glb`,
-`f4_phantom_iran.glb` and `f4_phantom_usn.glb` — and `V` swaps between them at
-runtime. The geometry source is `AircraftAsset.cs`, the palettes live in
-`AircraftSkin.cs`, and both are baked with
-`godot-mono-rc --headless tools/ExportAircraft.tscn`. The folder layout, scale
-convention and export checklist are in
+The aircraft is a lightweight, low-poly F-4 Phantom II on the GLB pipeline:
+`AircraftModel` instances
+`assets/models/aircraft/f4_phantom_low_poly.glb` at runtime, scales it to the
+real airframe's 19.2 m length and lifts it so the wheels sit at the simulated
+gear height. The model is authored nose-down −Z with its origin at the wheel
+contact plane, and carries `landing_out` / `landing_in` gear animations that
+the loader plays when the gear state changes. The folder layout, scale
+convention and asset checklist are in
 [`godot/assets/models/README.md`](godot/assets/models/README.md), and
 `python3 godot/tools/check_glb.py` validates the whole asset tree.
 
@@ -134,13 +132,12 @@ flight/
 └── godot/                  the Godot 4 (.NET / C#) project
     ├── project.godot       engine config, main scene, GLB import defaults
     ├── assets/models/      authored 3D models (.glb), one folder per category
-    │   └── aircraft/       f4_phantom_*.glb skin variants, loaded at runtime
+    │   └── aircraft/       f4_phantom_low_poly.glb, loaded at runtime
     ├── scenes/
     │   ├── Main.tscn       one-node scene; everything else is built in code
     │   └── models/         wrapper scenes for imported models
     ├── tools/
-    │   ├── check_glb.py    dependency-free GLB validator
-    │   └── ExportAircraft.tscn  developer tool that bakes the aircraft GLB
+    │   └── check_glb.py    dependency-free GLB validator
     └── scripts/
         ├── Main.cs         bootstrap, frame loop, cameras
         ├── sim/            the simulation — engine-agnostic C#
@@ -148,14 +145,12 @@ flight/
         │   ├── QMath.cs    vector / quaternion helpers
         │   ├── Body.cs     point-mass physics: forces → acceleration → velocity
         │   ├── Aero.cs     lift curve, drag polar, aerodynamic forces
-        │   ├── Propulsion.cs  engine power, propeller thrust, density lapse
+        │   ├── Propulsion.cs  turbojet thrust, afterburner, density lapse
         │   ├── WorldSim.cs heightfield, airfield plateaus, sea, surface types
         │   ├── TreeGen.cs  procedural woods and tree strikes
         │   ├── CityGen.cs  street grids, buildings and building strikes
         │   ├── Aircraft.cs flight model, gear, landing, crash reasons
         │   └── InputRig.cs keyboard → normalised control axes
-        ├── tools/          asset build tools (not used at runtime)
-        │   └── ExportAircraft.cs  bakes AircraftAsset into the GLB
         └── render/         Godot-side presentation
             ├── MeshBuilder.cs   flat-shaded, vertex-coloured mesh helper
             ├── TerrainMesh.cs   dynamic grid mesh and water cells
@@ -163,8 +158,7 @@ flight/
             ├── CityRender.cs    street meshes and building MultiMeshes
             ├── TreeRender.cs    one MultiMesh per species
             ├── CloudRender.cs   cached low-poly cloud clusters
-            ├── AircraftAsset.cs the airframe/gear geometry source
-            ├── AircraftModel.cs instances the GLB and poses the gear
+            ├── AircraftModel.cs instances the aircraft GLB
             └── Hud.cs           head-up display
 ```
 
@@ -208,15 +202,13 @@ put, and the inertia differences produce real gyroscopic coupling between
 pitch, roll and yaw. The pitch stability moment holds a trim angle of attack,
 and the yaw stability moment weathervanes the nose into the relative wind.
 
-The throttle commands shaft power, not thrust. The engine spools towards the
-lever with separate opening and closing lags, and its power falls in proportion
-to air density. The propeller turns that power into thrust two ways: at low
-speed momentum theory caps it at the static thrust of the disc, while in forward
-flight the same power can only do `η·P/V` work. The smaller of the two is used,
-which gives strong, near-constant acceleration during the take-off roll and a
-natural `1/V` thrust lapse towards cruise. Full throttle in thin air, or opening
-it at speed, therefore takes time to show up at the wing. On the ground the same
-body is used again: thrust, gravity down the local slope, parasite drag,
+The throttle commands engine thrust, not shaft power. The two J79 turbojets
+spool towards the lever with separate opening and closing lags, and the last
+quarter of travel lights the afterburner: combined thrust rises from 105.6 kN
+dry to 159.2 kN. Thrust falls with air density but recovers a little ram
+pressure with Mach, which puts the sea-level top speed near 1,380 km/h and the
+12 km top speed near the real Mach 2.2. On the ground the same body is used
+again: thrust, gravity down the local slope, parasite drag,
 surface-dependent rolling resistance, brakes and lateral tyre grip act as
 forces, while a bicycle model steers the nosewheel. Yaw rate comes from forward
 speed and wheel angle, capped by available grip, so taxi turns are tight,

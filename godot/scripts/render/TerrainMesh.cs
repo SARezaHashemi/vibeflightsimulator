@@ -155,7 +155,13 @@ public class TerrainMesh
                         Mathf.Min((avgGround - 2.5f) / 25f, (300f - avgGround) / 80f), 0f, 1f);
                     float patch = Dither(cellX + cell * 0.5f, cellZ + cell * 0.5f, PATCH_WAVELENGTH);
                     colour = colour.Lerp(
-                        Config.PATCH_LUSH.Lerp(Config.PATCH_DRY, patch), grassiness * 0.55f);
+                        Config.PATCH_LUSH.Lerp(Config.PATCH_DRY, patch), grassiness * 0.4f);
+
+                    // A second, finer mosaic so fields vary over a few hundred
+                    // metres instead of only at the kilometre scale.
+                    float fine = Dither(cellX + cell * 0.5f, cellZ + cell * 0.5f, PATCH_WAVELENGTH * 0.35f);
+                    colour = colour.Lerp(
+                        Config.PATCH_LUSH.Lerp(Config.PATCH_DRY, fine), grassiness * 0.18f);
                 }
 
                 // Steep faces show bare rock, grey under the snow line and
@@ -184,12 +190,13 @@ public class TerrainMesh
                 // Two triangles, wound counter-clockwise seen from above so
                 // the ground is a front face with its +Y normal: a, c, b and
                 // a, d, c.
+                Color linear = colour.SrgbToLinear();
                 for (int t = 0; t < 6; t++)
                 {
                     int corner = t == 0 ? 0 : t == 1 ? 2 : t == 2 ? 1 : t == 3 ? 0 : t == 4 ? 3 : 2;
                     _vertices[v] = QuadScratch[corner];
                     _normals[v] = n;
-                    _colors[v] = colour;
+                    _colors[v] = linear;
                     v++;
                 }
             }
@@ -239,12 +246,13 @@ public class TerrainMesh
         Vector3 p3 = new(wx, hd, wz1);
 
         // Wound counter-clockwise seen from above, matching the land quads.
-        _vertices[v] = p0; _normals[v] = n; _colors[v] = colour; v++;
-        _vertices[v] = p2; _normals[v] = n; _colors[v] = colour; v++;
-        _vertices[v] = p1; _normals[v] = n; _colors[v] = colour; v++;
-        _vertices[v] = p0; _normals[v] = n; _colors[v] = colour; v++;
-        _vertices[v] = p3; _normals[v] = n; _colors[v] = colour; v++;
-        _vertices[v] = p2; _normals[v] = n; _colors[v] = colour; v++;
+        Color linear = colour.SrgbToLinear();
+        _vertices[v] = p0; _normals[v] = n; _colors[v] = linear; v++;
+        _vertices[v] = p2; _normals[v] = n; _colors[v] = linear; v++;
+        _vertices[v] = p1; _normals[v] = n; _colors[v] = linear; v++;
+        _vertices[v] = p0; _normals[v] = n; _colors[v] = linear; v++;
+        _vertices[v] = p3; _normals[v] = n; _colors[v] = linear; v++;
+        _vertices[v] = p2; _normals[v] = n; _colors[v] = linear; v++;
         return v;
     }
 }

@@ -1,8 +1,8 @@
 # Mini Flight
 
-A tiny flight simulator built for **Godot 4 (.NET / C#)**. It starts on final
-approach to a small airfield, with a graded plateau, a
-1.7 km runway and a pair of snow-capped mountains to navigate by. The world
+A tiny flight simulator built for **Godot 4 (.NET / C#)**. You fly a low-poly
+**F-4 Phantom II** on final approach to a small airfield, with a graded plateau,
+a 1.7 km runway and a pair of snow-capped mountains to navigate by. The world
 keeps going in every direction: more airfields, towns and cities grow on a
 deterministic hash grid, so the same skyline is always in the same place.
 
@@ -33,6 +33,7 @@ godot-mono-rc --headless -- --sim-debug --quit-after 600
 | `Shift` / `X` | throttle up / down — `X` is the brake on the ground |
 | `G` | raise or lower the landing gear |
 | `C` | chase / cockpit view |
+| `V` | cycle paint scheme (USAF SEA, USAF Grey, Iran Air Force, US Navy) |
 | `R` | restart after a crash |
 
 ## Flying and landing
@@ -106,13 +107,40 @@ underside clamped flat so the cluster sits on a common cloud base. Facets are
 lit from above and left, giving the chunky, crystalline look of a low-poly
 model, while haze thins them towards the edge of the draw distance.
 
+## 3D assets
+
+Authored 3D models live in `godot/assets/models/` and are always binary glTF
+(`.glb`). Textures, materials and animation data stay embedded in the file, so
+each model is self-contained and Godot 4 imports it directly as a reusable
+scene. The importer defaults in `project.godot` embed images and import
+animations; no conversion step or external tool is involved.
+
+The aircraft is a low-poly F-4 Phantom II on the GLB pipeline: `AircraftModel`
+instances one of the committed skin files in `assets/models/aircraft/` and
+poses its imported gear nodes. Four paint schemes are baked from the same
+geometry — `f4_phantom_usaf_sea.glb`, `f4_phantom_usaf_grey.glb`,
+`f4_phantom_iran.glb` and `f4_phantom_usn.glb` — and `V` swaps between them at
+runtime. The geometry source is `AircraftAsset.cs`, the palettes live in
+`AircraftSkin.cs`, and both are baked with
+`godot-mono-rc --headless tools/ExportAircraft.tscn`. The folder layout, scale
+convention and export checklist are in
+[`godot/assets/models/README.md`](godot/assets/models/README.md), and
+`python3 godot/tools/check_glb.py` validates the whole asset tree.
+
 ## Project layout
 
 ```
 flight/
 └── godot/                  the Godot 4 (.NET / C#) project
-    ├── project.godot       engine config, main scene
-    ├── scenes/Main.tscn    one-node scene; everything else is built in code
+    ├── project.godot       engine config, main scene, GLB import defaults
+    ├── assets/models/      authored 3D models (.glb), one folder per category
+    │   └── aircraft/       f4_phantom_*.glb skin variants, loaded at runtime
+    ├── scenes/
+    │   ├── Main.tscn       one-node scene; everything else is built in code
+    │   └── models/         wrapper scenes for imported models
+    ├── tools/
+    │   ├── check_glb.py    dependency-free GLB validator
+    │   └── ExportAircraft.tscn  developer tool that bakes the aircraft GLB
     └── scripts/
         ├── Main.cs         bootstrap, frame loop, cameras
         ├── sim/            the simulation — engine-agnostic C#
@@ -126,6 +154,8 @@ flight/
         │   ├── CityGen.cs  street grids, buildings and building strikes
         │   ├── Aircraft.cs flight model, gear, landing, crash reasons
         │   └── InputRig.cs keyboard → normalised control axes
+        ├── tools/          asset build tools (not used at runtime)
+        │   └── ExportAircraft.cs  bakes AircraftAsset into the GLB
         └── render/         Godot-side presentation
             ├── MeshBuilder.cs   flat-shaded, vertex-coloured mesh helper
             ├── TerrainMesh.cs   dynamic grid mesh and water cells
@@ -133,7 +163,8 @@ flight/
             ├── CityRender.cs    street meshes and building MultiMeshes
             ├── TreeRender.cs    one MultiMesh per species
             ├── CloudRender.cs   cached low-poly cloud clusters
-            ├── AircraftModel.cs the low-poly airframe
+            ├── AircraftAsset.cs the airframe/gear geometry source
+            ├── AircraftModel.cs instances the GLB and poses the gear
             └── Hud.cs           head-up display
 ```
 

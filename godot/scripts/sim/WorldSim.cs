@@ -360,7 +360,7 @@ public static class WorldSim
         {
             // Lush lowlands drying out towards the hill lines.
             float t = (h - 9f) / 231f;
-            return Config.PASTURE.Lerp(Config.DRY_FIELD, t * t);
+            return Config.PASTURE.Lerp(Config.DRY_FIELD, t * t * t);
         }
 
         if (h < 330f)

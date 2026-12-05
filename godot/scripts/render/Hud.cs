@@ -15,6 +15,9 @@ public partial class Hud : Control
     private readonly Aircraft _aircraft;
     private Font _font;
 
+    /** Current paint scheme, set by Main each frame. */
+    public string SkinName = "";
+
     public Hud(Aircraft aircraft)
     {
         _aircraft = aircraft;
@@ -99,6 +102,10 @@ public partial class Hud : Control
         Label($"AOA {aoa:F1}°   {a.GLoad:F1} G", 20, 88, LABEL,
             a.IsStalled ? new Color(1f, 0.54f, 0.50f) : Tint(0.6f));
 
+        // Aircraft identity and the selected paint scheme.
+        if (SkinName.Length > 0)
+            Label($"F-4 PHANTOM II   ·   {SkinName.ToUpperInvariant()}", 20, 120, LABEL, Tint(0.45f));
+
         // Surface under the wheels.
         if (a.IsGrounded || a.IsCrashed)
         {
@@ -176,7 +183,7 @@ public partial class Hud : Control
             float alpha = a.Elapsed < 11 ? 1 : 1 - (a.Elapsed - 11) / 3;
             var hint = new Color(0.82f, 0.94f, 1f, alpha * 0.55f);
             LabelCentre("W / S  pitch  (S = nose up)      A / D  roll      Q / E  rudder", W / 2, H - 84, SMALL, hint);
-            LabelCentre("SHIFT  throttle up      X  throttle / brake      G  gear      C  view      R  restart", W / 2, H - 68, SMALL, hint);
+            LabelCentre("SHIFT  throttle up      X  throttle / brake      G  gear      C  view      V  skin      R  restart", W / 2, H - 68, SMALL, hint);
         }
 
         // Crash.

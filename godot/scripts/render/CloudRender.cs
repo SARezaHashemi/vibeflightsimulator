@@ -11,7 +11,8 @@ public class CloudRender
 {
     private const float BASE_FLOOR = 0.45f;
 
-    private static readonly StandardMaterial3D Material = MeshBuilder.ShadedMaterial();
+    private static readonly StandardMaterial3D Material = MeshBuilder.UnlitMaterial();
+    private static readonly Vector3 ToSun = Config.SUN_DIR.Normalized();
 
     private readonly Node3D _root;
     private readonly Dictionary<long, ArrayMesh> _clusterMeshes = new();
@@ -47,16 +48,26 @@ public class CloudRender
 
                 foreach (var tri in new[] { (a, d, c), (a, c, b) })
                 {
-                    // Pure white where the sun hits, cool blue-grey under the
-                    // base: the gradient is albedo, the sun does the shading,
-                    // so the puffs separate cleanly from the hazy horizon.
+                    // Pure white on top, cool blue-grey underneath. The dome
+                    // is unlit, so bake a gentle sun lambert into each facet:
+                    // that keeps the crisp low-poly modelling without letting
+                    // the blue ambient drag the clouds into storm-grey.
                     // (Wound θ↑φ↑ the normals would point inward, lighting the
                     // clouds from underneath — hence the reversal.)
                     float meanY = (tri.Item1.Y + tri.Item2.Y + tri.Item3.Y) / 3f;
                     float vertical = QMath.Clamp(
                         0.25f + (meanY - (centre.Y - radius)) / (2 * radius) * 0.75f, 0f, 1f);
+
+                    Vector3 normal = (tri.Item2 - tri.Item1).Cross(tri.Item3 - tri.Item1).Normalized();
+                    float lambert = Mathf.Max(0f, normal.Dot(ToSun));
+                    float sun = 0.86f + 0.26f * lambert;
+
+                    Color baseColour = Config.CLOUD_SHADE.Lerp(Config.CLOUD_LIT, vertical);
                     mb.AddTriangle(tri.Item1, tri.Item2, tri.Item3,
-                        Config.CLOUD_SHADE.Lerp(Config.CLOUD_LIT, vertical));
+                        new Color(
+                            Mathf.Min(baseColour.R * sun, 1.2f),
+                            Mathf.Min(baseColour.G * sun, 1.2f),
+                            Mathf.Min(baseColour.B * sun, 1.2f)));
                 }
             }
         }

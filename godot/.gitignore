@@ -3,3 +3,7 @@
 mono/
 bin/
 obj/
+
+# Python bytecode from tools/
+__pycache__/
+*.pyc

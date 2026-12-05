@@ -104,85 +104,105 @@ public static class Config
     public const float START_THROTTLE = 0.65f;
 
     /* ---- look & lighting -----------------------------------------------------
-       Every colour in the world is named here so the whole look can be tuned in
-       one place. All surface colours are plain albedo — the sun and ambient
-       lights (below) do the shading, so what you set is what you get under the
-       lit side; the ambient fill lifts the shaded side. */
+       Every world colour is named here so the whole look can be tuned in one
+       place. The aircraft's paint palettes are the exception: they live with
+       the skins in render/AircraftSkin.cs. All surface colours are plain
+       albedo — the sun and ambient lights (below) do the shading, so what you
+       set is what you get under the lit side; the ambient fill lifts the shaded
+       side. */
 
     /* sky */
-    public static readonly Color SKY_TOP = new(24f / 255f, 72f / 255f, 148f / 255f);
-    public static readonly Color SKY_HORIZON = new(235f / 255f, 230f / 255f, 219f / 255f);
-    public static readonly Color GROUND_BOTTOM = new(107f / 255f, 120f / 255f, 135f / 255f);
-    public const float SUN_DISC_ANGLE = 14f;   // angular size of the sun in the sky
-    public const float SUN_DISC_CURVE = 0.12f;
+    public static readonly Color SKY_TOP = new(14f / 255f, 62f / 255f, 156f / 255f);
+    public static readonly Color SKY_HORIZON = new(184f / 255f, 214f / 255f, 230f / 255f);
+    public static readonly Color SKY_GROUND_HORIZON = new(158f / 255f, 184f / 255f, 202f / 255f);
+    public static readonly Color GROUND_BOTTOM = new(76f / 255f, 104f / 255f, 128f / 255f);
+    public const float SKY_CURVE = 0.10f;          // how fast the zenith colour takes over
+    public const float GROUND_CURVE = 0.06f;
+    public const float SKY_ENERGY = 1.00f;
+    public const float GROUND_ENERGY = 0.70f;
+    public const float SUN_DISC_ANGLE = 3.0f;      // angular size of the sun in the sky
+    public const float SUN_DISC_CURVE = 0.06f;
 
-    /* haze: distance fog tinted toward the horizon sky, kept for depth only */
-    public const float FOG_BEGIN = 2200f;      // m, where the haze starts
-    public const float FOG_END = 20000f;       // m, where it is full
-    public const float FOG_DEPTH_CURVE = 1.4f; // how quickly it builds
-    public static readonly Color FOG_COLOR = new(168f / 255f, 193f / 255f, 220f / 255f);
+    /* haze: blue aerial perspective, warmer towards the sun */
+    public const float FOG_BEGIN = 3000f;      // m, where the haze starts
+    public const float FOG_END = 24000f;       // m, where it is full
+    public const float FOG_DEPTH_CURVE = 1.5f; // how quickly it builds
+    public static readonly Color FOG_COLOR = new(154f / 255f, 186f / 255f, 212f / 255f);
+    public const float FOG_LIGHT_ENERGY = 1.0f;
+    public const float FOG_SUN_SCATTER = 0.20f;
+    public const float FOG_AERIAL_PERSPECTIVE = 0.50f;
     public const float FOG_SKY_AFFECT = 0.0f;  // the sky itself is never fogged
 
     /* lights */
-    public static readonly Color SUN_COLOR = new(1.00f, 0.96f, 0.88f);  // slightly warm
-    public const float SUN_ENERGY = 1.2f;
+    public static readonly Color SUN_COLOR = new(1.00f, 0.84f, 0.64f);  // warm afternoon sun
+    public const float SUN_ENERGY = 2.00f;
+    public const float SUN_ANGULAR_SIZE = 0.6f;                         // degrees, soft shadow edges
     public const float SUN_SHADOW_MAX_DISTANCE = 2600f;                 // m of soft shadows
-    public static readonly Color AMBIENT_COLOR = new(148f / 255f, 173f / 255f, 224f / 255f);  // cool blue fill
-    public const float AMBIENT_ENERGY = 0.75f;
+    public static readonly Color AMBIENT_COLOR = new(0.28f, 0.42f, 0.68f);  // cool sky fill
+    public const float AMBIENT_ENERGY = 0.55f;
+    public static readonly Color FILL_COLOR = new(0.60f, 0.76f, 1.00f);     // shadow-side bounce
+    public const float FILL_ENERGY = 0.38f;
+    public static readonly Vector3 FILL_DIR = new(0.40f, 0.20f, 0.55f);     // from the sun's opposite side
 
     /* tone mapping & grading */
-    public const float TONEMAP_WHITE = 4.0f;
-    public const float ADJUSTMENT_SATURATION = 1.12f;
-    public const float ADJUSTMENT_CONTRAST = 1.06f;
+    public const float TONEMAP_EXPOSURE = 1.0f;
+    public const float TONEMAP_WHITE = 6.0f;
+    public const float ADJUSTMENT_BRIGHTNESS = 1.0f;
+    public const float ADJUSTMENT_SATURATION = 1.18f;
+    public const float ADJUSTMENT_CONTRAST = 1.12f;
+
+    /* bloom for sunlit clouds and highlights */
+    public const float GLOW_INTENSITY = 0.45f;
+    public const float GLOW_STRENGTH = 1.0f;
+    public const float GLOW_BLOOM = 0.08f;
+    public const float GLOW_HDR_THRESHOLD = 1.0f;
+
+    /* screen-space contact shading under trees, buildings and the aircraft */
+    public const float SSAO_RADIUS = 6.0f;
+    public const float SSAO_INTENSITY = 1.4f;
+    public const float SSAO_POWER = 1.5f;
+    public const float SSAO_DETAIL = 0.4f;
 
     /* terrain height bands */
-    public static readonly Color WET_SAND = new(166f / 255f, 140f / 255f, 96f / 255f);
-    public static readonly Color BEACH_SAND = new(228f / 255f, 206f / 255f, 148f / 255f);
-    public static readonly Color DUNE_GRASS = new(154f / 255f, 172f / 255f, 92f / 255f);
-    public static readonly Color MEADOW = new(56f / 255f, 134f / 255f, 48f / 255f);
-    public static readonly Color PASTURE = new(48f / 255f, 134f / 255f, 44f / 255f);
-    public static readonly Color DRY_FIELD = new(152f / 255f, 150f / 255f, 64f / 255f);
-    public static readonly Color SCREE_LOW = new(128f / 255f, 118f / 255f, 92f / 255f);
-    public static readonly Color SCREE_HIGH = new(150f / 255f, 140f / 255f, 120f / 255f);
+    public static readonly Color WET_SAND = new(160f / 255f, 136f / 255f, 96f / 255f);
+    public static readonly Color BEACH_SAND = new(232f / 255f, 208f / 255f, 156f / 255f);
+    public static readonly Color DUNE_GRASS = new(154f / 255f, 166f / 255f, 96f / 255f);
+    public static readonly Color MEADOW = new(78f / 255f, 138f / 255f, 66f / 255f);
+    public static readonly Color PASTURE = new(60f / 255f, 120f / 255f, 58f / 255f);
+    public static readonly Color DRY_FIELD = new(146f / 255f, 136f / 255f, 80f / 255f);
+    public static readonly Color SCREE_LOW = new(134f / 255f, 122f / 255f, 98f / 255f);
+    public static readonly Color SCREE_HIGH = new(156f / 255f, 144f / 255f, 124f / 255f);
     public static readonly Color ROCK = new(172f / 255f, 168f / 255f, 160f / 255f);
     public static readonly Color SNOW_LOW = new(214f / 255f, 220f / 255f, 230f / 255f);
     public static readonly Color SNOW_HIGH = new(244f / 255f, 248f / 255f, 252f / 255f);
 
     /* per-face terrain modifiers */
-    public static readonly Color PATCH_LUSH = new(36f / 255f, 128f / 255f, 46f / 255f);   // deep green forests/pasture
-    public static readonly Color PATCH_DRY = new(170f / 255f, 164f / 255f, 72f / 255f);   // yellow-green fields
+    public static readonly Color PATCH_LUSH = new(38f / 255f, 108f / 255f, 48f / 255f);   // deep green forests/pasture
+    public static readonly Color PATCH_DRY = new(154f / 255f, 146f / 255f, 84f / 255f);   // yellow-green fields
     public static readonly Color SLOPE_ROCK = new(138f / 255f, 128f / 255f, 106f / 255f); // bare rock under the snow line
     public static readonly Color SLOPE_ROCK_SNOW = new(180f / 255f, 184f / 255f, 194f / 255f);
 
     /* water */
-    public static readonly Color WATER = new(28f / 255f, 88f / 255f, 134f / 255f);
-    public static readonly Color WATER_CREST = new(104f / 255f, 168f / 255f, 188f / 255f);
-    public static readonly Color WATER_LAGOON = new(86f / 255f, 178f / 255f, 164f / 255f);
+    public static readonly Color WATER = new(22f / 255f, 94f / 255f, 150f / 255f);
+    public static readonly Color WATER_CREST = new(104f / 255f, 180f / 255f, 202f / 255f);
+    public static readonly Color WATER_LAGOON = new(68f / 255f, 182f / 255f, 168f / 255f);
 
     /* trees */
-    public static readonly Color TRUNK = new(82f / 255f, 60f / 255f, 42f / 255f);
+    public static readonly Color TRUNK = new(96f / 255f, 72f / 255f, 50f / 255f);
     public static readonly Color[] TREE_TINTS =
     {
-        new(38f / 255f, 112f / 255f, 50f / 255f),   // spruce
-        new(46f / 255f, 120f / 255f, 42f / 255f),   // pine
-        new(82f / 255f, 144f / 255f, 40f / 255f),   // oak
-        new(68f / 255f, 152f / 255f, 46f / 255f),   // poplar
-        new(128f / 255f, 168f / 255f, 54f / 255f),  // birch
+        new(40f / 255f, 110f / 255f, 60f / 255f),   // spruce
+        new(56f / 255f, 124f / 255f, 52f / 255f),   // pine
+        new(104f / 255f, 146f / 255f, 50f / 255f),  // oak
+        new(86f / 255f, 154f / 255f, 56f / 255f),   // poplar
+        new(158f / 255f, 176f / 255f, 80f / 255f),  // birch
     };
 
     /* clouds */
-    public static readonly Color CLOUD_LIT = new(252f / 255f, 253f / 255f, 255f / 255f);
-    public static readonly Color CLOUD_SHADE = new(178f / 255f, 192f / 255f, 208f / 255f);
+    public static readonly Color CLOUD_LIT = new(255f / 255f, 255f / 255f, 255f / 255f);
+    public static readonly Color CLOUD_SHADE = new(214f / 255f, 226f / 255f, 242f / 255f);
 
-    /* aircraft */
-    public static readonly Color FUSELAGE_TOP = new(243f / 255f, 247f / 255f, 251f / 255f);
-    public static readonly Color FUSELAGE_SIDE = new(229f / 255f, 235f / 255f, 241f / 255f);
-    public static readonly Color FUSELAGE_BELLY = new(198f / 255f, 206f / 255f, 216f / 255f);
-    public static readonly Color FUSELAGE_ACCENT = new(214f / 255f, 40f / 255f, 34f / 255f);
-    public static readonly Color WING_COLOUR = new(224f / 255f, 231f / 255f, 238f / 255f);
-    public static readonly Color CANOPY_GLASS = new(36f / 255f, 58f / 255f, 80f / 255f);
-    public static readonly Color METAL = new(122f / 255f, 128f / 255f, 136f / 255f);
-    public static readonly Color TYRE = new(34f / 255f, 35f / 255f, 38f / 255f);
+    /* aircraft paint palettes live in render/AircraftSkin.cs, one per skin */
 
     /* city */
     public static readonly Color CITY_ASPHALT = new(78f / 255f, 80f / 255f, 84f / 255f);
@@ -209,9 +229,10 @@ public static class Config
     public const float SEA_LEVEL = 0f;
 
     // Direction the sun sits in the sky (used by the light and any baked shading).
-    // ~44° elevation: high enough that up-facing surfaces (cloud tops, wing
-    // tops) clearly out-shine the ambient fill from any heading.
-    public static readonly Vector3 SUN_DIR = new(-0.45f, 0.70f, -0.56f);
+    // ~35° elevation: low enough for long, readable shadows and a warm key
+    // on every vertical face, high enough that the ground still catches the
+    // sun across the whole map.
+    public static readonly Vector3 SUN_DIR = new(-0.52f, 0.58f, -0.63f);
 
     /* ---- clouds ------------------------------------------------------------ */
     public const float CLOUD_CELL = 1600f;

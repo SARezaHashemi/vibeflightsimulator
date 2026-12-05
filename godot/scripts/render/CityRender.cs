@@ -49,7 +49,7 @@ public class CityRender
             var origin = new Vector3(b.X, b.Ground + b.Height * 0.5f - b.Foundation, b.Z);
             multi.SetInstanceTransform(i, new Transform3D(rotation, origin));
 
-            var tint = b.Tint * b.Shade;
+            var tint = (b.Tint * b.Shade).SrgbToLinear();
             multi.SetInstanceColor(i, new Color(
                 Mathf.Clamp(tint.R, 0, 1),
                 Mathf.Clamp(tint.G, 0, 1),

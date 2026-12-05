@@ -18,9 +18,11 @@ public class MeshBuilder
     public void AddTriangle(Vector3 a, Vector3 b, Vector3 c, Color colour)
     {
         Vector3 n = FaceNormal(new List<Vector3> { a, b, c });
+        // Palette colours are authored as sRGB; rendering works in linear.
+        Color linear = colour.SrgbToLinear();
         _vertices.Add(a); _vertices.Add(b); _vertices.Add(c);
         _normals.Add(n); _normals.Add(n); _normals.Add(n);
-        _colors.Add(colour); _colors.Add(colour); _colors.Add(colour);
+        _colors.Add(linear); _colors.Add(linear); _colors.Add(linear);
     }
 
     public void AddQuad(IReadOnlyList<Vector3> p, Color colour)
@@ -69,6 +71,21 @@ public class MeshBuilder
             CullMode = BaseMaterial3D.CullModeEnum.Disabled,
             Roughness = 1f,
             MetallicSpecular = 0.2f,   // keep the plasticky highlight off the paint
+        };
+    }
+
+    /**
+     * Unlit variant for geometry that bakes its own shading into vertex
+     * colours (clouds). Sun-side facets stay bright and the undersides keep
+     * their pale blue instead of being lit blue-grey by the ambient fill.
+     */
+    public static StandardMaterial3D UnlitMaterial()
+    {
+        return new StandardMaterial3D
+        {
+            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+            VertexColorUseAsAlbedo = true,
+            CullMode = BaseMaterial3D.CullModeEnum.Disabled,
         };
     }
 

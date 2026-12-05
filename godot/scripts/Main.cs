@@ -23,13 +23,18 @@ public partial class Main : Node3D
 
     public override void _Ready()
     {
-        // Sky: deep blue zenith easing into a warm, light horizon.
+        // Sky: a saturated azure zenith falling into a pale blue horizon, with
+        // a small, crisp sun disc instead of the old oversized wash.
         var skyMaterial = new ProceduralSkyMaterial
         {
             SkyTopColor = Config.SKY_TOP,
             SkyHorizonColor = Config.SKY_HORIZON,
-            GroundHorizonColor = Config.SKY_HORIZON,
+            SkyCurve = Config.SKY_CURVE,
+            SkyEnergyMultiplier = Config.SKY_ENERGY,
+            GroundHorizonColor = Config.SKY_GROUND_HORIZON,
             GroundBottomColor = Config.GROUND_BOTTOM,
+            GroundCurve = Config.GROUND_CURVE,
+            GroundEnergyMultiplier = Config.GROUND_ENERGY,
             SunAngleMax = Config.SUN_DISC_ANGLE,
             SunCurve = Config.SUN_DISC_CURVE,
         };
@@ -40,29 +45,54 @@ public partial class Main : Node3D
             BackgroundMode = Godot.Environment.BGMode.Sky,
             Sky = sky,
 
-            // Lighting: one warm directional sun plus a cool blue ambient
-            // fill, so lit faces read warm and shade falls cool.
+            // Lighting: a strong warm sun with a cool blue sky fill. The
+            // contrast between the two is what makes lit faces glow and
+            // shaded faces read as blue rather than grey.
             AmbientLightSource = Godot.Environment.AmbientSource.Color,
             AmbientLightColor = Config.AMBIENT_COLOR,
             AmbientLightEnergy = Config.AMBIENT_ENERGY,
             AmbientLightSkyContribution = 0f,
 
-            // Distance haze for depth only: starts far out, tinted toward the
-            // horizon sky rather than washing the world white.
+            // Blue aerial perspective with a little warm forward scatter
+            // around the sun, so distance reads as depth instead of white.
             FogEnabled = true,
             FogMode = Godot.Environment.FogModeEnum.Depth,
             FogLightColor = Config.FOG_COLOR,
+            FogLightEnergy = Config.FOG_LIGHT_ENERGY,
+            FogSunScatter = Config.FOG_SUN_SCATTER,
+            FogAerialPerspective = Config.FOG_AERIAL_PERSPECTIVE,
             FogDepthBegin = Config.FOG_BEGIN,
             FogDepthEnd = Config.FOG_END,
             FogDepthCurve = Config.FOG_DEPTH_CURVE,
             FogSkyAffect = Config.FOG_SKY_AFFECT,
 
-            // Mild filmic tone mapping plus a touch of contrast/saturation.
-            TonemapMode = Godot.Environment.ToneMapper.Filmic,
+            // ACES with a high white point keeps the sunlit highlights from
+            // blowing out, while the grading pass adds punch back.
+            TonemapMode = Godot.Environment.ToneMapper.Aces,
+            TonemapExposure = Config.TONEMAP_EXPOSURE,
             TonemapWhite = Config.TONEMAP_WHITE,
             AdjustmentEnabled = true,
+            AdjustmentBrightness = Config.ADJUSTMENT_BRIGHTNESS,
             AdjustmentSaturation = Config.ADJUSTMENT_SATURATION,
             AdjustmentContrast = Config.ADJUSTMENT_CONTRAST,
+
+            // A touch of bloom on the sun and the brightest cloud tops.
+            GlowEnabled = true,
+            GlowNormalized = true,
+            GlowBlendMode = Godot.Environment.GlowBlendModeEnum.Screen,
+            GlowIntensity = Config.GLOW_INTENSITY,
+            GlowStrength = Config.GLOW_STRENGTH,
+            GlowBloom = Config.GLOW_BLOOM,
+            GlowHdrThreshold = Config.GLOW_HDR_THRESHOLD,
+
+            // Contact shading gives trees, buildings and the airframe weight.
+            SsaoEnabled = true,
+            SsaoRadius = Config.SSAO_RADIUS,
+            SsaoIntensity = Config.SSAO_INTENSITY,
+            SsaoPower = Config.SSAO_POWER,
+            SsaoDetail = Config.SSAO_DETAIL,
+            SsaoLightAffect = 0f,
+            SsaoAOChannelAffect = 0f,
         };
         AddChild(new WorldEnvironment { Environment = environment });
 
@@ -80,10 +110,12 @@ public partial class Main : Node3D
         {
             LightColor = Config.SUN_COLOR,
             LightEnergy = Config.SUN_ENERGY,
+            LightAngularDistance = Config.SUN_ANGULAR_SIZE,
             ShadowEnabled = true,
             DirectionalShadowMode = DirectionalLight3D.ShadowMode.Parallel4Splits,
             DirectionalShadowMaxDistance = Config.SUN_SHADOW_MAX_DISTANCE,
-            ShadowNormalBias = 2f,
+            ShadowNormalBias = 1.5f,
+            ShadowBlur = 1f,
             DirectionalShadowPancakeSize = 0f,
         };
         AddChild(sun);
@@ -92,6 +124,24 @@ public partial class Main : Node3D
         Vector3 axisX = Vector3.Up.Cross(axisZ).Normalized();
         Vector3 axisY = axisZ.Cross(axisX).Normalized();
         sun.GlobalTransform = new Transform3D(new Basis(axisX, axisY, axisZ), Vector3.Zero);
+
+        // A weak, shadowless fill from the sun's opposite side keeps shaded
+        // foliage and the aircraft's blue side from going black. It reads as
+        // bounce from the sky and ground rather than a second sun.
+        var fill = new DirectionalLight3D
+        {
+            LightColor = Config.FILL_COLOR,
+            LightEnergy = Config.FILL_ENERGY,
+            LightSpecular = 0f,
+            ShadowEnabled = false,
+            SkyMode = DirectionalLight3D.SkyModeEnum.LightOnly,
+        };
+        AddChild(fill);
+        Vector3 toFill = Config.FILL_DIR.Normalized();
+        axisZ = -toFill;
+        axisX = Vector3.Up.Cross(axisZ).Normalized();
+        axisY = axisZ.Cross(axisX).Normalized();
+        fill.GlobalTransform = new Transform3D(new Basis(axisX, axisY, axisZ), Vector3.Zero);
 
         _camera = new Camera3D
         {
@@ -126,6 +176,7 @@ public partial class Main : Node3D
         if (_input.ResetRequested) _aircraft.Reset();
         if (_input.GearRequested) _aircraft.ToggleGear();
         if (_input.ViewRequested) _cockpit = !_cockpit;
+        if (_input.SkinRequested) _model.CycleSkin();
 
         // No-op once crashed.
         _aircraft.Update(dt, _input.Axes);
@@ -166,6 +217,7 @@ public partial class Main : Node3D
         _model.UpdateGear(_aircraft.GearPosition);
         _model.HideGearWhenUp(_aircraft.GearPosition);
 
+        _hud.SkinName = _model.Skin.DisplayName;
         _hud.QueueRedraw();
     }
 

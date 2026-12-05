@@ -25,8 +25,15 @@ godot-mono-rc --headless -- --sim-debug --quit-after 600
 
 ```
 godot/
-├── project.godot            engine config, main scene
-├── scenes/Main.tscn         one-node scene; everything else is built in code
+├── project.godot            engine config, main scene, GLB import defaults
+├── assets/models/           authored 3D models (.glb), textures embedded
+│   └── aircraft/            f4_phantom_*.glb skin variants, loaded at runtime
+├── scenes/
+│   ├── Main.tscn            one-node scene; everything else is built in code
+│   └── models/              wrapper scenes for imported models
+├── tools/
+│   ├── check_glb.py         dependency-free GLB validator
+│   └── ExportAircraft.tscn  developer tool that bakes the aircraft skin GLBs
 └── scripts/
     ├── Main.cs              bootstrap, frame loop, cameras
     ├── sim/                 the simulation — a 1:1 port of js/
@@ -40,6 +47,8 @@ godot/
     │   ├── CityGen.cs       city generation + building strikes (js/city.js)
     │   ├── Aircraft.cs      the flight model state machine (js/aircraft.js)
     │   └── InputRig.cs      keyboard → control axes (js/input.js)
+    ├── tools/               asset build tools (not used at runtime)
+    │   └── ExportAircraft.cs  bakes every skin of AircraftAsset into a GLB
     └── render/              Godot-side presentation
         ├── MeshBuilder.cs   flat-shaded, vertex-coloured mesh helper
         ├── TerrainMesh.cs   dynamic grid mesh, water cells (js/terrain.js)
@@ -47,9 +56,15 @@ godot/
         ├── CityRender.cs    street meshes + building MultiMesh (js/city.js)
         ├── TreeRender.cs    one MultiMesh per species (js/trees.js)
         ├── CloudRender.cs   cached low-poly cloud clusters (js/clouds.js)
-        ├── AircraftModel.cs the low-poly airframe (js/model.js)
+        ├── AircraftSkin.cs  paint palettes for the F-4 skin variants
+        ├── AircraftAsset.cs the F-4 airframe/gear geometry source
+        ├── AircraftModel.cs instances the selected skin and poses the gear
         └── Hud.cs           head-up display (js/hud.js)
 ```
+
+Authored 3D models are self-contained `.glb` files under `assets/models/`;
+see [`assets/models/README.md`](assets/models/README.md) for the layout, scale
+convention and export checklist.
 
 ## How the port maps
 
@@ -79,4 +94,4 @@ godot/
 
 Same as the original: `W/S` or arrows pitch, `A/D` roll, `Q/E` rudder and
 nosewheel steering, `Shift`/`X` throttle up/down (brake on the ground),
-`G` gear, `C` camera view, `R` restart.
+`G` gear, `C` camera view, `V` next paint scheme, `R` restart.

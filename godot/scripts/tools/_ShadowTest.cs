@@ -38,7 +38,7 @@ public partial class _ShadowTest : Node3D
         };
         AddChild(sun);
         Vector3 toSun = Config.SUN_DIR.Normalized();
-        Vector3 axisZ = -toSun;
+        Vector3 axisZ = toSun;
         Vector3 axisX = Vector3.Up.Cross(axisZ).Normalized();
         Vector3 axisY = axisZ.Cross(axisX).Normalized();
         sun.GlobalTransform = new Transform3D(new Basis(axisX, axisY, axisZ), Vector3.Zero);

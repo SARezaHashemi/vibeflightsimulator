@@ -187,13 +187,15 @@ public class TerrainMesh
                 QuadScratch[2] = new Vector3(cellX + cell, hc, cellZ + cell);
                 QuadScratch[3] = new Vector3(cellX, hd, cellZ + cell);
 
-                // Two triangles, wound counter-clockwise seen from above so
-                // the ground is a front face with its +Y normal: a, c, b and
-                // a, d, c.
+                // Two triangles, wound clockwise seen from above so the
+                // ground is a front face with its +Y normal: a, b, c and
+                // a, c, d. The material is double-sided, so a back-turned
+                // quad would have that +Y normal flipped to -Y and the
+                // ground would fall black under a sun above it.
                 Color linear = colour.SrgbToLinear();
                 for (int t = 0; t < 6; t++)
                 {
-                    int corner = t == 0 ? 0 : t == 1 ? 2 : t == 2 ? 1 : t == 3 ? 0 : t == 4 ? 3 : 2;
+                    int corner = t == 0 ? 0 : t == 1 ? 1 : t == 2 ? 2 : t == 3 ? 0 : t == 4 ? 2 : 3;
                     _vertices[v] = QuadScratch[corner];
                     _normals[v] = n;
                     _colors[v] = linear;
@@ -245,14 +247,15 @@ public class TerrainMesh
         Vector3 p2 = new(wx1, hc, wz1);
         Vector3 p3 = new(wx, hd, wz1);
 
-        // Wound counter-clockwise seen from above, matching the land quads.
+        // Wound clockwise seen from above, matching the land quads, so the
+        // double-sided material keeps the facet's +Y normal.
         Color linear = colour.SrgbToLinear();
         _vertices[v] = p0; _normals[v] = n; _colors[v] = linear; v++;
-        _vertices[v] = p2; _normals[v] = n; _colors[v] = linear; v++;
         _vertices[v] = p1; _normals[v] = n; _colors[v] = linear; v++;
-        _vertices[v] = p0; _normals[v] = n; _colors[v] = linear; v++;
-        _vertices[v] = p3; _normals[v] = n; _colors[v] = linear; v++;
         _vertices[v] = p2; _normals[v] = n; _colors[v] = linear; v++;
+        _vertices[v] = p0; _normals[v] = n; _colors[v] = linear; v++;
+        _vertices[v] = p2; _normals[v] = n; _colors[v] = linear; v++;
+        _vertices[v] = p3; _normals[v] = n; _colors[v] = linear; v++;
         return v;
     }
 }

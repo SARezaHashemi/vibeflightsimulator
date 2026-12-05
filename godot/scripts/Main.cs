@@ -98,14 +98,14 @@ public partial class Main : Node3D
 
         // The sun, from Config.SUN_DIR (up, to the west and north).
         //
-        // Two orientation facts about this build, both measured with a
-        // colour-keyed reference cube rather than assumed:
-        //  * the light is emitted along the node's local +Z axis, so +Z is
-        //    aimed at the ground, away from the sun;
-        //  * the terrain is one huge camera-following mesh, and Godot's
-        //    shadow pancaking flattens it into a shadow that covers
-        //    everything above the ground. Pancaking must therefore stay
-        //    off, and the split shadow mode handles the distance instead.
+        // The light travels along the node's local -Z axis, so -Z is aimed
+        // at the ground, away from the sun: axisZ itself points at the sun.
+        // (Getting this backwards lit the world from below — vertical faces
+        // caught the key while every up-facing surface fell into ambient.)
+        // The terrain is one huge camera-following mesh, and Godot's shadow
+        // pancaking flattens it into a shadow that covers everything above
+        // the ground, so pancaking stays off and the split shadow mode
+        // handles the distance instead.
         var sun = new DirectionalLight3D
         {
             LightColor = Config.SUN_COLOR,
@@ -120,7 +120,7 @@ public partial class Main : Node3D
         };
         AddChild(sun);
         Vector3 toSun = Config.SUN_DIR.Normalized();
-        Vector3 axisZ = -toSun;
+        Vector3 axisZ = toSun;
         Vector3 axisX = Vector3.Up.Cross(axisZ).Normalized();
         Vector3 axisY = axisZ.Cross(axisX).Normalized();
         sun.GlobalTransform = new Transform3D(new Basis(axisX, axisY, axisZ), Vector3.Zero);
@@ -138,7 +138,7 @@ public partial class Main : Node3D
         };
         AddChild(fill);
         Vector3 toFill = Config.FILL_DIR.Normalized();
-        axisZ = -toFill;
+        axisZ = toFill;
         axisX = Vector3.Up.Cross(axisZ).Normalized();
         axisY = axisZ.Cross(axisX).Normalized();
         fill.GlobalTransform = new Transform3D(new Basis(axisX, axisY, axisZ), Vector3.Zero);

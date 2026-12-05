@@ -49,11 +49,13 @@ public class AircraftModel
 
         var visual = new Node3D
         {
-            // The glTF node chain mirrors the airframe, which leaves Godot's
-            // imported normals pointing inward: the sun misses the skin and
-            // the aircraft reads as flat navy. Mirroring one axis flips them
-            // back. The airframe is symmetric, so left/right is unchanged.
-            Scale = new Vector3(-ModelScale, ModelScale, ModelScale),
+            // The glTF node chain is authored mirrored along X. Correcting
+            // that with a negative X scale would also reverse the imported
+            // winding, and because the paint is double-sided Godot then flips
+            // the normals inward: the sun misses the skin and the aircraft
+            // reads as flat navy. The airframe is symmetric, so leave it
+            // mirrored and keep the normals facing out.
+            Scale = new Vector3(ModelScale, ModelScale, ModelScale),
             Position = new Vector3(
                 0,
                 -(Config.GEAR_HEIGHT + WheelContactY * ModelScale),

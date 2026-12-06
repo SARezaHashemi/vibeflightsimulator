@@ -28,41 +28,10 @@ public class SceneryGen
             airport.Z + airport.Along.Y * along + airport.Across.Y * across);
     }
 
-    /** A low-poly box; the sun light does the shading, so just albedo here. */
-    private static void AddBox(MeshBuilder mb, float x, float ground, float z,
-        float width, float depth, float height, float angle, Color tint, float foundation)
+    /** The hand the apron and buildings sit on, alternating with position. */
+    private static float SideOf(WorldSim.Airport airport)
     {
-        float baseY = ground - foundation;
-        float topY = ground + height;
-
-        float cos = Mathf.Cos(angle);
-        float sin = Mathf.Sin(angle);
-        float hw = width * 0.5f;
-        float hd = depth * 0.5f;
-
-        // Local width axis (cos, sin) and depth axis (-sin, cos) in X/Z.
-        float ux = cos * hw, uz = sin * hw;
-        float vx = -sin * hd, vz = cos * hd;
-
-        var baseRing = new Vector3[]
-        {
-            new(x - ux - vx, baseY, z - uz - vz),
-            new(x + ux - vx, baseY, z + uz - vz),
-            new(x + ux + vx, baseY, z + uz + vz),
-            new(x - ux + vx, baseY, z - uz + vz),
-        };
-        var topRing = new Vector3[4];
-        for (int i = 0; i < 4; i++) topRing[i] = new Vector3(baseRing[i].X, topY, baseRing[i].Z);
-
-        for (int i = 0; i < 4; i++)
-        {
-            int j = (i + 1) % 4;
-            var wall = new Vector3[] { baseRing[i], topRing[i], topRing[j], baseRing[j] };
-            mb.AddQuad(wall, tint);
-        }
-
-        // Roof, wound upwards.
-        mb.AddQuad(new[] { topRing[3], topRing[2], topRing[1], topRing[0] }, tint);
+        return Mathf.Sin(airport.X * 0.0013f + airport.Z * 0.0007f) >= 0 ? 1 : -1;
     }
 
     private static void BuildRunway(MeshBuilder mb, WorldSim.Airport airport)
@@ -112,15 +81,15 @@ public class SceneryGen
     }
 
     /**
-     * Apron, taxiway, hangar and control tower. The side alternates with the
-     * airfield's position, so not every field has its buildings on the same
-     * hand.
+     * Apron and taxiway. The terminal buildings themselves come from the
+     * authored airport GLB (AirportModel), which is parented to this airfield
+     * node so it hides and shows with it. The side alternates with the
+     * airfield's position, so not every field has its apron on the same hand.
      */
-    private static void BuildBuildings(MeshBuilder mb, WorldSim.Airport airport)
+    private static void BuildBuildings(MeshBuilder mb, WorldSim.Airport airport, float side)
     {
         float halfLength = airport.Length / 2;
         float halfWidth = airport.Width / 2;
-        float side = Mathf.Sin(airport.X * 0.0013f + airport.Z * 0.0007f) >= 0 ? 1 : -1;
 
         Color asphalt = Config.RUNWAY_ASPHALT;
         Color concrete = Config.CONCRETE;
@@ -150,21 +119,6 @@ public class SceneryGen
             Point(airport, along1, a1),
             Point(airport, along1, a0),
         }, concrete);
-
-        // Hangar.
-        Vector3 hangarCentre = Point(airport, taxiAlong + 80, side * (apronNear + 50));
-        AddBox(mb, hangarCentre.X, airport.Elevation + LIFT, hangarCentre.Z,
-            Mathf.Min(78, airport.Length * 0.07f), 42, 17,
-            airport.Heading + Mathf.Pi * 0.5f, Config.HANGAR,
-            Mathf.Min(6, 1.5f + 17 * 0.03f));
-
-        // Control tower: a narrow shaft with a wider glass cab.
-        Vector3 towerCentre = Point(airport, taxiAlong - 70, side * (apronNear + 44));
-        AddBox(mb, towerCentre.X, airport.Elevation + LIFT, towerCentre.Z,
-            9, 9, 30, airport.Heading, Config.TOWER,
-            Mathf.Min(6, 1.5f + 30 * 0.03f));
-        AddBox(mb, towerCentre.X, airport.Elevation + 30 + LIFT, towerCentre.Z,
-            16, 16, 7, airport.Heading, Config.TOWER_GLASS, 0);
     }
 
     private MeshInstance3D GetOrCreate(WorldSim.Airport airport)
@@ -172,12 +126,15 @@ public class SceneryGen
         long key = airport.Home ? long.MinValue : (long)(airport.X / Config.AIRPORT_SPACING) * 1000003 + (long)(airport.Z / Config.AIRPORT_SPACING);
         if (_instances.TryGetValue(key, out MeshInstance3D existing)) return existing;
 
+        float side = SideOf(airport);
+
         var mb = new MeshBuilder();
         BuildRunway(mb, airport);
-        BuildBuildings(mb, airport);
+        BuildBuildings(mb, airport, side);
 
         var node = new MeshInstance3D { Mesh = mb.Build(), CastShadow = GeometryInstance3D.ShadowCastingSetting.On };
         node.MaterialOverride = Material;
+        node.AddChild(AirportModel.Create(airport, side));
         _root.AddChild(node);
         _instances[key] = node;
         return node;

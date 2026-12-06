@@ -49,8 +49,9 @@ godot/
     └── render/              Godot-side presentation
         ├── MeshBuilder.cs   flat-shaded, vertex-coloured mesh helper
         ├── TerrainMesh.cs   dynamic grid mesh, water cells (js/terrain.js)
-        ├── SceneryGen.cs    runways, aprons, hangars, towers (js/scenery.js)
-        ├── CityRender.cs    street meshes + building MultiMesh (js/city.js)
+        ├── SceneryGen.cs    runways, aprons and airfield placement (js/scenery.js)
+        ├── AirportModel.cs  instances/scales the authored airport GLB's terminal complex
+        ├── CityRender.cs    street meshes, highway ribbons + building MultiMesh (js/city.js)
         ├── TreeRender.cs    one MultiMesh per authored tree variant
         ├── CloudRender.cs   cached low-poly cloud clusters (js/clouds.js)
         ├── AircraftModel.cs instances and scales the F-4 GLB, drives the gear animation

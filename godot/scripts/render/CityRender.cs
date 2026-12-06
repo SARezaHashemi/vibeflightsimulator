@@ -4,7 +4,8 @@ using Godot;
 /**
  * City renderer. Port of the drawing half of js/city.js: each city becomes a
  * cached street mesh (ground quads following the terrain) plus a MultiMesh of
- * building boxes with per-instance tint. Collision lives in CityGen.
+ * building boxes with per-instance tint. The long roads between settlements
+ * are cached as their own ribbon meshes. Collision lives in CityGen.
  */
 public class CityRender
 {
@@ -20,6 +21,7 @@ public class CityRender
 
     private readonly Node3D _root;
     private readonly Dictionary<long, CityNodes> _instances = new();
+    private readonly Dictionary<(int, int, int, int), MeshInstance3D> _highways = new();
 
     public CityRender(Node3D root)
     {
@@ -92,14 +94,85 @@ public class CityRender
         return nodes;
     }
 
-    /** Show every city within range of the eye, hide the rest. */
+    /**
+     * Build the ribbon of a highway: a strip of asphalt that follows the
+     * pre-sampled terrain, with a dashed centre line.
+     */
+    private static MeshInstance3D BuildHighway(CityGen.Highway highway)
+    {
+        Vector3[] points = highway.Points;
+        float half = highway.Width * 0.5f;
+
+        // A perpendicular at every sample, averaged across the two adjoining
+        // segments so the ribbon has no wedge gaps at the bends.
+        var left = new Vector3[points.Length];
+        var right = new Vector3[points.Length];
+        var tangent = new Vector3[points.Length];
+
+        for (int i = 0; i < points.Length; i++)
+        {
+            Vector3 previous = points[Mathf.Max(0, i - 1)];
+            Vector3 next = points[Mathf.Min(points.Length - 1, i + 1)];
+            Vector3 direction = next - previous;
+            direction.Y = 0;
+            if (direction.LengthSquared() < 1e-6f) direction = new Vector3(0, 0, 1);
+            direction = direction.Normalized();
+            var normal = new Vector3(-direction.Z, 0, direction.X);
+            tangent[i] = direction;
+            left[i] = points[i] + normal * half;
+            right[i] = points[i] - normal * half;
+        }
+
+        var mb = new MeshBuilder();
+        for (int i = 0; i < points.Length - 1; i++)
+        {
+            // Corners ordered left-start, left-end, right-end, right-start:
+            // the quad's normal points up.
+            mb.AddQuad(new[] { left[i], left[i + 1], right[i + 1], right[i] }, Config.CITY_HIGHWAY);
+
+            // Dashed centre line, skipping alternate segments.
+            if (i % 3 != 0) continue;
+            Vector3 a = points[i] + new Vector3(0, 0.03f, 0);
+            Vector3 b = points[i + 1] + new Vector3(0, 0.03f, 0);
+            Vector3 n = new Vector3(-tangent[i].Z, 0, tangent[i].X);
+            const float dashHalf = 0.45f;
+            Vector3 a0 = a + tangent[i] * 1.5f;
+            Vector3 b0 = b - tangent[i] * 1.5f;
+            mb.AddQuad(new[]
+            {
+                a0 + n * dashHalf,
+                b0 + n * dashHalf,
+                b0 - n * dashHalf,
+                a0 - n * dashHalf,
+            }, Config.CITY_ROAD_LINE);
+        }
+
+        return new MeshInstance3D
+        {
+            Mesh = mb.Build(),
+            MaterialOverride = Material,
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.On,
+        };
+    }
+
+    private MeshInstance3D GetOrCreateHighway(CityGen.Highway highway)
+    {
+        if (_highways.TryGetValue(highway.Key, out MeshInstance3D existing)) return existing;
+
+        MeshInstance3D node = BuildHighway(highway);
+        _root.AddChild(node);
+        _highways[highway.Key] = node;
+        return node;
+    }
+
+    /** Show every city and highway within range of the eye, hide the rest. */
     public void Update(Vector3 eye, float maxDistance)
     {
         var seen = new HashSet<long>();
         foreach (CityGen.City city in CityGen.CitiesNear(eye.X, eye.Z, maxDistance))
         {
             float distance = Mathf.Sqrt((city.X - eye.X) * (city.X - eye.X) + (city.Z - eye.Z) * (city.Z - eye.Z));
-            if (distance > maxDistance + city.Radius) continue;
+            if (distance > maxDistance + city.Radius * 1.45f) continue;
 
             CityNodes nodes = GetOrCreate(city);
             nodes.Streets.Visible = true;
@@ -112,6 +185,21 @@ public class CityRender
             if (seen.Contains(pair.Key)) continue;
             pair.Value.Streets.Visible = false;
             pair.Value.Buildings.Visible = false;
+        }
+
+        // Intercity highways: long ribbons that can be seen from far out.
+        var seenHighways = new HashSet<(int, int, int, int)>();
+        foreach (CityGen.Highway highway in CityGen.HighwaysNear(eye.X, eye.Z, maxDistance))
+        {
+            seenHighways.Add(highway.Key);
+            MeshInstance3D node = GetOrCreateHighway(highway);
+            node.Visible = true;
+        }
+
+        foreach (var pair in _highways)
+        {
+            if (seenHighways.Contains(pair.Key)) continue;
+            pair.Value.Visible = false;
         }
     }
 }

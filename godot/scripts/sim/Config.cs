@@ -33,12 +33,21 @@ public static class Config
 
     public const int CITY_SPACING = 8000;
     public const float CITY_CHANCE = 0.62f;
-    public const float CITY_MIN_RADIUS = 750f;
-    public const float CITY_MAX_RADIUS = 1500f;
-    public const float CITY_MAX_DISTANCE = 9500f;
+    /* Small towns ... */
+    public const float CITY_MIN_RADIUS = 480f;
+    public const float CITY_MAX_RADIUS = 900f;
+    /* ... and the big cities that anchor the road network. */
+    public const float CITY_METRO_CHANCE = 0.40f;
+    public const float CITY_METRO_MIN_RADIUS = 1250f;
+    public const float CITY_METRO_MAX_RADIUS = 2200f;
+    public const float CITY_MAX_DISTANCE = 12500f;
     public const float CITY_DETAIL_DISTANCE = 2200f;
     public const float CITY_TREE_CLEARANCE = 80f;
     public const float CITY_AIRPORT_GAP = 700f;
+
+    /* Intercity highways: long roads tying the towns and cities together. */
+    public const float CITY_HIGHWAY_WIDTH = 18f;
+    public const float CITY_HIGHWAY_MAX_LINK = 40000f;
 
     /* ---- flight model --------------------------------------------------
        Real F-4E numbers: 18,825 kg gross, 49.2 m² wing, 2 × J79 with
@@ -223,6 +232,8 @@ public static class Config
 
     /* city */
     public static readonly Color CITY_ASPHALT = new(92f / 255f, 92f / 255f, 92f / 255f);
+    public static readonly Color CITY_HIGHWAY = new(80f / 255f, 80f / 255f, 86f / 255f);
+    public static readonly Color CITY_ROAD_LINE = new(198f / 255f, 192f / 255f, 172f / 255f);
     public static readonly Color CITY_PARK = new(74f / 255f, 104f / 255f, 64f / 255f);
     public static readonly Color[] BUILDING_TINTS =
     {
